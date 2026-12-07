@@ -92,6 +92,8 @@ utils::ExitCode AStarSearch<PackedStateT>::search(const Task &task,
             }
             else {
                 if (dist < child_node.g) {
+                    child_node.op = op_id;
+                    child_node.parent_state_id = sid;
                     child_node.open(dist, new_h); // Reopening
                     statistics.inc_reopened();
                     queue.do_insertion(child_node.state_id, make_pair(new_h+dist, new_h));
