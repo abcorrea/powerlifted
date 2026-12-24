@@ -92,7 +92,7 @@ utils::ExitCode BestFirstWidthSearch<PackedStateT>::search(const Task &task,
         if (Options::has_param("nov-oc-tiebreak")) {
             oc_tiebreak = std::make_unique<ObjectCreationNovelty>(
                 task, Options::param_int("nov-oc-tiebreak-width", 1),
-                Options::param("nov-oc-tiebreak"));
+                Options::param("nov-oc-tiebreak"), oc_novelty.get());
         }
     }
     // Open list key: with a tie-breaking evaluator the primary novelty is
