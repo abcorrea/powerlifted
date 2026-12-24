@@ -50,10 +50,10 @@ Expansions with R: comm-ring 172 in total for 15 instances (neg-prod, unsolved b
 ## What got worse / did not work
 
 - The penalty hurts quality on logistics p02: cost 12 -> 105 (it avoids buying a truck); the other commonly solved instances are equal or slightly cheaper. Penalty 10 and lazy-po add give 56 and 53 at 10 s.
-- Eager without defer evaluates every creation everywhere: 50 at 10 s. Use both.
+- Eager without defer evaluates every creation everywhere: 50 at 10 s.
 - Terms for all schemas with width 1 are very informative (zero-prod: the first preferred creation is the right one, 11 expansions) but one root evaluation takes 10 s with 6 objects and exceeds 40 s with 10; masking did not help. Not recommended as is.
 - Settlers stays at 13 from 10 s to 60 s; logistics is below bfws+sig (14 vs 18).
-- gbfs + ff + constfix: 5 on settlers at 10 s; preferred operators are essential.
+- gbfs + ff + constfix: 5 on settlers at 10 s; preferred operators matter.
 - Relaxed-plan action instantiations (`extract_variable_instantiation_from_rule`) are garbled for some schemas, with or without rule collapsing, so FF miscounts some actions. Not fixed.
 - `--param sym-validate=1` rejects valid plans on `dev/domains/object-creation-p2` (also with bfs/blind; `oc-validate.py` accepts them).
 
