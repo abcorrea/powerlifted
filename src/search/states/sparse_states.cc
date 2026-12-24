@@ -1,6 +1,7 @@
 
 #include "sparse_states.h"
 #include "../task.h"
+#include "../symmetry/canonicalizer.h"
 #include "../utils.h"
 
 #include "../utils/hash.h"
@@ -42,9 +43,28 @@ unsigned PackedStateHash::operator() (const SparsePackedState &s) const {
 
 SparseStatePacker::SparseStatePacker(const Task &task) :
     next_idx(0),
-    num_predicates(task.predicates.size()) {}
+    num_predicates(task.predicates.size()) {
+    if (task.has_object_creation() && symmetry::canonical_enabled())
+        canonicalizer = std::make_shared<symmetry::Canonicalizer>(int(task.objects.size()));
+}
 
 SparsePackedState SparseStatePacker::pack(const DBState &state) {
+    if (canonicalizer && canonicalizer->compute(state)) {
+        // Pack the state with its created objects renamed canonically.
+        SparsePackedState packed_state(canonicalizer->get_new_number_objects());
+        packed_state.nullary_atoms = state.get_nullary_atoms();
+        GroundAtom renamed;
+        for (const Relation &r : state.get_relations()) {
+            for (const auto &tuple : r.tuples) {
+                renamed = tuple;
+                for (size_t i = 0; i < renamed.size(); ++i)
+                    renamed[i] = canonicalizer->rename(renamed[i]);
+                packed_state.packed_relations.push_back(pack_tuple(renamed, r.predicate_symbol));
+            }
+        }
+        sort(packed_state.packed_relations.begin(), packed_state.packed_relations.end());
+        return packed_state;
+    }
     SparsePackedState packed_state(state.get_number_objects());
     const auto &relations = state.get_relations();
     packed_state.packed_relations.reserve(num_predicates);

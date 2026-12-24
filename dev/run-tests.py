@@ -478,6 +478,46 @@ AXIOM_PLAN_TESTS = [
                     ('bfs', 'blind', 'yannakakis'),
                     ('gbfs', 'goalcount', 'full_reducer')],
     },
+    {
+        # Duplicate detection modulo renaming of created objects
+        # (--param sym-canonical=1): the interchangeable couriers collapse
+        # the 1145 states that plain bfs registers to 236, the plan found on
+        # canonical states is translated back and replay-validated by the
+        # planner ("Plan validation: OK"), and the optimal cost is kept.
+        'instance': 'domains/object-creation-symmetry/prob01.pddl',
+        'label': 'object-creation-symmetry-01',
+        'cost': 9,
+        'validate': False,
+        'configs': [('bfs', 'blind', 'yannakakis'),
+                    ('astar', 'blind', 'full_reducer'),
+                    ('gbfs', 'goalcount', 'yannakakis'),
+                    ('lazy', 'goalcount', 'yannakakis')],
+        'required_output': ['Plan validation: OK'],
+        'extra_args_by_config': {
+            ('bfs', 'blind', 'yannakakis'): ['--param', 'sym-canonical=1'],
+            ('astar', 'blind', 'full_reducer'): ['--param', 'sym-canonical=1'],
+            ('gbfs', 'goalcount', 'yannakakis'): ['--param', 'sym-canonical=1'],
+            ('lazy', 'goalcount', 'yannakakis'): ['--param', 'sym-canonical=1'],
+        },
+        'required_output_by_config': {
+            ('bfs', 'blind', 'yannakakis'): ['Number of registered states: 236'],
+            ('astar', 'blind', 'full_reducer'): ['Number of registered states: 236'],
+        },
+    },
+    {
+        # The same task without canonicalization: pins the plain state count
+        # so that the reduction above stays visible, and checks the replay
+        # validation on its own (--param sym-validate=1).
+        'instance': 'domains/object-creation-symmetry/prob01.pddl',
+        'label': 'object-creation-symmetry-01-plain',
+        'cost': 9,
+        'validate': False,
+        'configs': [('bfs', 'blind', 'yannakakis')],
+        'required_output': ['Plan validation: OK', 'Number of registered states: 1145'],
+        'extra_args_by_config': {
+            ('bfs', 'blind', 'yannakakis'): ['--param', 'sym-validate=1'],
+        },
+    },
 ]
 
 # The IPC derived-predicate domains that fall inside the supported fragment

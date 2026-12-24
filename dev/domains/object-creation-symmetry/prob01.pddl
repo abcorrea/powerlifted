@@ -1,0 +1,6 @@
+(define (problem couriers-01)
+  (:domain courier-company)
+  (:objects a b c - place p1 p2 - parcel)
+  (:init (depot a) (road a b) (road b a) (road b c) (road c b)
+         (parcel-at p1 c) (parcel-at p2 b))
+  (:goal (and (parcel-at p1 a) (parcel-at p2 c))))

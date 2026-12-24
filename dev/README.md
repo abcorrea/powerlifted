@@ -64,6 +64,16 @@ correctness regressions quickly before running larger experiments elsewhere.
    created objects; `dev/oc-validate.py TASK.lifted PLAN` replays such a
    plan on the translator output instead (`dev/oc-bench.py --validate`
    does this for every plan of a benchmark run).
+8. Symmetry reduction over created objects.
+   `object-creation-symmetry/` has interchangeable created couriers. With
+   `--param sym-canonical=1` the state packer registers states modulo a
+   renaming of the created objects (`src/search/symmetry/canonicalizer.h`
+   lists the parameters). The tests pin the number of registered states
+   with and without it, the optimal cost, and the planner's own replay
+   check of the plan (`Plan validation: OK`, also available on its own
+   with `--param sym-validate=1`). `dev/sym-check.py --benchmarks PATH`
+   compares all canonicalization variants against the plain search on
+   the object-creation benchmarks.
 
 The local suite does not try to be exhaustive. The tests are also quite superficial,
 and full experiments should be always used.
