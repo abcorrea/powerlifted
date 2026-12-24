@@ -1,0 +1,5 @@
+(define (problem oc-p2-01)
+  (:domain oc-p2)
+  (:objects x y z - item l1 l2 - level)
+  (:init (kind gold x l1) (kind silver y l1) (kind silver z l2) (eq y z))
+  (:goal (done x)))

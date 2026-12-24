@@ -616,6 +616,33 @@ AXIOM_PLAN_TESTS = [
                  '--param', 'nov-oc-class=schema'],
         },
     },
+    {
+        # P2 options for the delete relaxation with object creation: Datalog
+        # fixes (repeated head variables, constants before variables),
+        # creation penalty, creation-aware lazy search and bounded Skolem
+        # terms. Without p2-constfix the relaxation wrongly reports this
+        # task as unsolvable. The exact initial value (penalty 100 + three
+        # unit-cost actions) pins the relaxed plan down.
+        'instance': 'domains/object-creation-p2/prob01.pddl',
+        'label': 'object-creation-p2-01',
+        'cost': 3,
+        'validate': False,
+        'configs': [('lazy-po', 'ff', 'yannakakis'),
+                    ('lazy-po', 'ff', 'full_reducer'),
+                    ('lazy', 'ff', 'join')],
+        'required_output': ['Initial heuristic value 103'],
+        'extra_args_by_config': {
+            ('lazy-po', 'ff', 'yannakakis'):
+                ['--param', 'p2-constfix=1', '--param', 'p2-create-penalty=100',
+                 '--param', 'p2-eager-create=1', '--param', 'p2-defer-create=1'],
+            ('lazy-po', 'ff', 'full_reducer'):
+                ['--param', 'p2-constfix=1', '--param', 'p2-create-penalty=100',
+                 '--param', 'w1_skolem_scope=all', '--param', 'p2-skolem-width=1',
+                 '--param', 'p2-skolem-mask=1'],
+            ('lazy', 'ff', 'join'):
+                ['--param', 'p2-constfix=1', '--param', 'p2-create-penalty=100'],
+        },
+    },
 ]
 
 # The IPC derived-predicate domains that fall inside the supported fragment
