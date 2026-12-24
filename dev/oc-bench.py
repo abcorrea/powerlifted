@@ -91,6 +91,11 @@ def run_one(args, workdir, config, inst):
     res["generated"] = grab(r"Generated (\d+) state", out, int)
     res["time"] = grab(r"Total time: ([\d.e+-]+)", out)
     res["h0"] = grab(r"Initial heuristic value (\d+)", out, int)
+    res["registered"] = grab(r"Number of registered states: (\d+)", out, int)
+    res["validated"] = "Plan validation: OK" in out
+    sym = dict(re.findall(r"Symmetry: ([^:\n]+): ([\d.e+-]+)", out))
+    if sym:
+        res["symmetry"] = sym
     if not res["solved"]:
         res["tail"] = out[-300:]
     if os.path.exists(plan):

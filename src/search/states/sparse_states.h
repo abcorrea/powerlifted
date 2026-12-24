@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cstdint>
 #include <iostream>
+#include <memory>
 #include <vector>
 
 #include "../parallel_hashmap/phmap.h"
@@ -18,6 +19,9 @@
 
 class Task;
 class DBState;
+namespace symmetry {
+class Canonicalizer;
+}
 
 class SparseStatePacker;
 class PackedStateHash;
@@ -68,6 +72,10 @@ private:
     std::pair<int, GroundAtom> unpack_tuple(int index) const;
 
     int num_predicates;
+
+    // Only set with "--param sym-canonical=1": states are packed modulo a
+    // renaming of the created objects (see symmetry/canonicalizer.h).
+    std::shared_ptr<symmetry::Canonicalizer> canonicalizer;
 };
 
 
