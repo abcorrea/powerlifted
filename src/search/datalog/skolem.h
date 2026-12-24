@@ -28,7 +28,7 @@ namespace datalog {
  * reachable in the bounded program (heuristic values are lower bounds of the
  * real relaxation's values, and an infinite value is a real dead end).
  *
- * With depth d > 0 (--param w1_skolem_depth=d) the constant additionally
+ * With depth d > 0 (--param w1_skolem_depth=d, default 1) the constant additionally
  * depends on the instantiation of the creating action (a Skolem *term*
  * f(params)), as long as the nesting depth of the term is at most d; deeper
  * terms collapse to the generic constant. These constants are interned

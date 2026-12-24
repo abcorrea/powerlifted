@@ -24,7 +24,7 @@ static long long key_of(int schema, int fresh_var) {
 void Skolem::initialize(const Task &task) {
     if (initialized) return;
     initialized = true;
-    max_depth = Options::param_int("w1_skolem_depth", 0);
+    max_depth = Options::param_int("w1_skolem_depth", 1);
     const string scope = Options::param("w1_skolem_scope", "static");
     if (scope != "all" && scope != "static") {
         cerr << "Invalid value for --param w1_skolem_scope: " << scope << endl;
