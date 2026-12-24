@@ -95,6 +95,8 @@ def parse_options():
                         dest="full_novelty_check",
                         action="store_true",
                         help="use full-state novelty checking instead of the default lazy effects-only check")
+    parser.add_argument("--param", action="append", default=[], metavar="KEY=VALUE",
+                        help="experimental setting passed on to the search component (repeatable)")
     parser.add_argument("--novelty-early-stop", action="store_true",
                         help="flag if the novelty evaluation of a state should stop as soon as the w-value is defined")
     parser.add_argument("--unit-cost", action="store_true",
