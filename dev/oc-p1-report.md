@@ -63,7 +63,7 @@
 - R_x: #r adds novelty partitions and weakens pruning: bfws2-rx 40 < 46; the joint witness recovers 2.
 
 ## Caveats
-- Portfolio shares were fitted to solve times on these same 75 instances (no per-instance tuning). pfA / pfB / pf3 are within noise; pfA at 10s equals bfws2 gc N (46).
+- Portfolio shares were fitted to solve times on these same 75 instances. pfA / pfB / pf3 are within noise; pfA at 10s equals bfws2 gc N (46).
 - `p1-time` must match the external limit (default 60).
 
 ## Recommended default
