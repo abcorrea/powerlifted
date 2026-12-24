@@ -19,7 +19,7 @@ No behaviour change when the param is off.
 - `run-tests.py`: all cost/output checks pass; the 134 failures are only "plan was not validated" because VAL is not installed in my container.
 
 ## Results
-yannakakis, 4 jobs on 4 cores, so times are noisy. Coverage, (c = cost sum).
+yannakakis, 4 jobs on 4 cores (noisy times). Coverage (cost sum).
 
 | 10s | cluster | comm-ring | logistics | settlers | total |
 |---|---|---|---|---|---|
@@ -46,7 +46,7 @@ Expansions, plain -> sym (60s run):
 - logistics lazy: p08 206326 -> 11497 (25s -> 1.2s), p10 297521 -> 12428 (36s -> 0.9s); p03 newly solved (58s, borderline).
 - logistics bfs: p02 22562 -> 1798; p09, p17 newly solved.
 - cluster: gbfs p02 11546 -> 11119 (1-4% on p02/p03/p10); p06 newly solved by gbfs-sym (239345 exp, 44s); bfs-sym newly solves p02 with cost 19 (gbfs finds 25).
-- comm-ring: bfs neg-prod-cancellation 7407 -> 6231; nothing new solved.
+- comm-ring: bfs neg-prod-cancellation 7407 -> 6231.
 - settlers: identical expansions everywhere. The solved instances never create an object in the explored region, so there is nothing to reduce.
 
 Registered states, bfs, both solved: logistics p02 72837 -> 3509, p01 133 -> 49; comm-ring neg-prod-cancellation 1256050 -> 599317; cluster p01 93 -> 51; settlers p02/p05/p07 unchanged. Counts at goal time (state spaces are infinite).
