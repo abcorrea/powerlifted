@@ -3,6 +3,7 @@
 import copy
 import sys
 
+import options
 import pddl
 
 from collections import defaultdict
@@ -412,6 +413,64 @@ def eliminate_existential_quantifiers_from_conditional_effects(task):
                 effect.parameters.extend(condition.parameters)
                 effect.condition = condition.parts[0]
 
+def _substitute(condition, mapping):
+    """Replace free variables of the condition according to mapping."""
+    if isinstance(condition, pddl.Literal):
+        return condition.rename_variables(mapping)
+    if isinstance(condition, pddl.conditions.QuantifiedCondition):
+        bound = set(par.name for par in condition.parameters)
+        mapping = dict((k, v) for k, v in mapping.items() if k not in bound)
+        return condition.__class__(
+            condition.parameters,
+            [_substitute(part, mapping) for part in condition.parts])
+    if condition.parts:
+        return condition.__class__(
+            [_substitute(part, mapping) for part in condition.parts])
+    return condition
+
+
+def expand_goal_quantifiers(task):
+    """Replace "forall (?x - t) phi" in the goal by the conjunction of phi
+    over the objects of type t, for the types t of which no object can be
+    created (no action has a ':new' variable of type t or of a subtype of
+    t). For these types the set of objects is the same in every state, so
+    the expansion is equivalent. Quantifiers over types that can be created
+    are left alone (and are compiled into axioms later)."""
+    supertype = dict((t.name, t.basetype_name) for t in task.types)
+
+    def ancestors(type_name):
+        result = set()
+        while type_name is not None and type_name not in result:
+            result.add(type_name)
+            type_name = supertype.get(type_name)
+        return result
+
+    creatable = set()
+    for action in task.actions:
+        for effect in action.effects:
+            for fresh in getattr(effect, "parameters", []):
+                creatable |= ancestors(fresh.type_name)
+
+    def expand(condition):
+        parts = [expand(part) for part in condition.parts]
+        if isinstance(condition, pddl.UniversalCondition) and \
+                all(par.type_name not in creatable for par in condition.parameters):
+            instances = list(parts)
+            for par in condition.parameters:
+                objects = [obj.name for obj in task.objects
+                           if par.type_name in ancestors(obj.type_name)]
+                instances = [_substitute(inst, {par.name: obj})
+                             for inst in instances for obj in objects]
+            return pddl.Conjunction(instances)
+        if isinstance(condition, pddl.Literal) or not condition.parts:
+            return condition
+        if isinstance(condition, pddl.conditions.QuantifiedCondition):
+            return condition.__class__(condition.parameters, parts)
+        return condition.__class__(parts)
+
+    task.goal = expand(task.goal).simplified()
+
+
 def substitute_complicated_goal(task):
     goal = task.goal
     if isinstance(goal, pddl.Literal):
@@ -438,6 +497,8 @@ def normalize(task):
     # PDDL syntax. They are originally from Fast Downward -- as most of the translator.
     remove_trivially_inapplicable_actions(task)
     remove_duplicated_preconditions(task)
+    if options.expand_goal_quantifiers:
+        expand_goal_quantifiers(task)
     remove_universal_quantifiers(task)
     substitute_complicated_goal(task)
     build_DNF(task)

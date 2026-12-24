@@ -47,6 +47,13 @@ def parse_args():
         help="flag if the translator should output more statistical data than "
              "normal, in a format that is easier to parse for our evaluation "
              "scripts.")
+    argparser.add_argument(
+        "--expand-goal-quantifiers", action="store_true",
+        help="replace universal quantifiers in the goal by conjunctions over "
+             "the objects of the task when no object of the quantified type "
+             "can be created, instead of compiling them into an axiom. The "
+             "goal then keeps one atom per object, which goal-counting and "
+             "delete-relaxation heuristics can see.")
     return argparser.parse_args()
 
 

@@ -37,6 +37,8 @@ VARIANTS = {
     "sym-compact": ["--param", "sym-canonical=1", "--param", "sym-refine=0"],
     "sym-exact": ["--param", "sym-canonical=1", "--param", "sym-trace=1",
                   "--param", "sym-leaves=50"],
+    # Canonicalization plus garbage collection (symmetry/garbage.h).
+    "gc": ["--param", "p3-gc=1"],
 }
 SEARCHES = [("bfs", "blind"), ("astar", "blind"), ("gbfs", "goalcount"),
             ("lazy", "goalcount"), ("bfws1", "goalcount"), ("iw1", "goalcount")]
@@ -96,12 +98,15 @@ def main():
     p.add_argument("--jobs", type=int, default=max(1, (os.cpu_count() or 2) - 1))
     p.add_argument("--generator", default="yannakakis")
     p.add_argument("--domains", default=",".join(bench.DOMAINS))
+    p.add_argument("--variants", default=",".join(VARIANTS),
+                   help="comma-separated subset of: " + ", ".join(VARIANTS))
     args = p.parse_args()
     workdir = tempfile.mkdtemp(prefix="sym-check-")
     insts = list(bench.instances(args.benchmarks, args.domains.split(",")))
     for inst in insts:
         bench.translate(workdir, *inst)
-    jobs = [(i, s, e, v) for i in insts for s, e in SEARCHES for v in VARIANTS]
+    variants = [v for v in VARIANTS if v == "plain" or v in args.variants.split(",")]
+    jobs = [(i, s, e, v) for i in insts for s, e in SEARCHES for v in variants]
     with ThreadPoolExecutor(args.jobs) as ex:
         results = list(ex.map(lambda j: run(args, workdir, *j), jobs))
     table = dict(zip([(j[0][0], j[0][1], j[1], j[3]) for j in jobs], results))

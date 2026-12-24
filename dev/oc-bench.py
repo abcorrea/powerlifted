@@ -38,11 +38,16 @@ def instances(bench, domains):
                 yield d, f[:-5], os.path.join(path, "domain.pddl"), os.path.join(path, f)
 
 
+TRANSLATE_ARGS = []
+
+
 def translate(workdir, dom, name, domain, problem):
-    out = os.path.join(workdir, "%s-%s.lifted" % (dom, name))
+    # Translator options are part of the cache key.
+    tag = "".join(a.replace("-", "") for a in TRANSLATE_ARGS)
+    out = os.path.join(workdir, "%s-%s%s.lifted" % (dom, name, "-" + tag if tag else ""))
     if not os.path.exists(out):
         cmd = [sys.executable, os.path.join(REPO, "src", "translator", "translate.py"),
-               domain, problem, "--output-file", out]
+               domain, problem, "--output-file", out] + TRANSLATE_ARGS
         r = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         if r.returncode != 0 or not os.path.exists(out):
             # Fall back to the build copy of the translator.
@@ -155,7 +160,11 @@ def main():
                         "benchmark a copy to keep building while runs are going")
     p.add_argument("--validate", action="store_true",
                    help="replay every plan with dev/oc-validate.py")
+    p.add_argument("--translate-args", default="",
+                   help="extra translator options (space separated), e.g. "
+                        "--translate-args=--expand-goal-quantifiers")
     args = p.parse_args()
+    TRANSLATE_ARGS.extend(args.translate_args.split())
 
     configs = []
     for c in args.config:

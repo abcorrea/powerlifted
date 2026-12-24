@@ -98,7 +98,6 @@ int FFHeuristic::compute_heuristic(const DBState &s, const Task &task) {
             std::cout << "\n";
         }
         datalog.output_rules();
-        for (const auto &r : datalog.get_rules()) { std::cout << "VT rule " << r->get_index() << " ann=" << r->has_annotation() << "\n"; r->output_variable_table(); }
     }
     // ground() itself truncates the facts to the persistent base.
     for (const auto &r : datalog.get_rules())

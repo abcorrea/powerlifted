@@ -22,8 +22,18 @@ dev/oc-bench.py --benchmarks dev/oc-domains \
     --time 10 --config lazy-po-ff:lazy-po:ff
 ```
 
-`baseline-10s.txt` has a first 10-second table. Do not pass `--validate`
-for graph-coloring, relay-network and staffing yet: `dev/oc-validate.py`
-does not support axioms (quantified preconditions are compiled into
-axioms) and reports every plan as invalid. Use the planner's own replay
-check instead (`--param sym-validate=1`).
+`baseline-10s.txt` has a first 10-second table. `--validate` replays every
+plan with `dev/oc-validate.py`, which supports the whole fragment (axioms
+with recursion and stratified negation, negated preconditions and goals,
+(in)equalities, parameters that are not printed in the plan).
+
+Useful switches for these domains (see `dev/oc-p3-report.md`):
+
+- `--param p3-gc=1` (implies `sym-canonical=1`): sound garbage collection of
+  dead created objects (`src/search/symmetry/garbage.h`); needed by lazy
+  search on `cutting-stock`.
+- `--param p3-alt=1`: fair alternation of the two open lists of `lazy-po`.
+- translator option `--expand-goal-quantifiers` (runner:
+  `--translate-args=--expand-goal-quantifiers`): the quantified goals of
+  `graph-coloring` and `staffing` become one atom per vertex / task instead
+  of a single derived atom that makes every heuristic blind.

@@ -625,6 +625,57 @@ AXIOM_PLAN_TESTS = [
         },
     },
     {
+        # Garbage collection of dead created objects (--param p3-gc=1,
+        # symmetry/garbage.h): cutting and shipping rods delete every atom
+        # of a rod but its type atoms. The analysis proves rods collectable,
+        # blind A* registers 66 states instead of 876 at the same optimal
+        # cost, and lazy-po + ff, which never terminates on this task
+        # without it, finds a plan. All plans are replay-validated.
+        'instance': 'domains/object-creation-garbage/prob01.pddl',
+        'label': 'object-creation-garbage-01',
+        'cost': 16,
+        'validate': False,
+        'configs': [('astar', 'blind', 'yannakakis'),
+                    ('bfs', 'blind', 'full_reducer')],
+        'required_output': ['Plan validation: OK',
+                            'objects born with {type@object, type@rod}: collectable'],
+        'extra_args_by_config': {
+            ('astar', 'blind', 'yannakakis'): ['--param', 'p3-gc=1'],
+            ('bfs', 'blind', 'full_reducer'): ['--param', 'p3-gc=1'],
+        },
+        'required_output_by_config': {
+            ('astar', 'blind', 'yannakakis'): ['Number of registered states: 66'],
+        },
+    },
+    {
+        'instance': 'domains/object-creation-garbage/prob01.pddl',
+        'label': 'object-creation-garbage-01-lazy',
+        'cost': None,
+        'validate': False,
+        'configs': [('lazy-po', 'ff', 'yannakakis'), ('lazy-po', 'ff', 'join')],
+        'required_output': ['Plan validation: OK'],
+        'extra_args_by_config': {
+            ('lazy-po', 'ff', 'yannakakis'): ['--param', 'p3-gc=1'],
+            # Fair alternation of the open lists alone also terminates.
+            ('lazy-po', 'ff', 'join'): ['--param', 'p3-alt=1', '--param', 'sym-validate=1'],
+        },
+    },
+    {
+        # Objects that must NOT be collected: an unused colour has only
+        # birth atoms, but the paint action binds its colour parameter by
+        # birth atoms only, so the colour can still be used.
+        'instance': 'domains/object-creation-uncollectable/prob01.pddl',
+        'label': 'object-creation-uncollectable-01',
+        'cost': 25,
+        'validate': False,
+        'configs': [('astar', 'blind', 'yannakakis')],
+        'required_output': ['Plan validation: OK', '0 of 1 birth sets collectable',
+                            'Symmetry: dead objects dropped: 0'],
+        'extra_args_by_config': {
+            ('astar', 'blind', 'yannakakis'): ['--param', 'p3-gc=1'],
+        },
+    },
+    {
         # The same task without canonicalization: pins the plain state count
         # so that the reduction above stays visible, and checks the replay
         # validation on its own (--param sym-validate=1).
@@ -669,6 +720,33 @@ AXIOM_PLAN_TESTS = [
             ('bfws1', 'goalcount', 'join'):
                 ['--param', 'sym-validate=1', '--param', 'nov-oc=class',
                  '--param', 'nov-oc-class=schema'],
+        },
+    },
+    {
+        # P2 options for the delete relaxation with object creation: Datalog
+        # fixes (repeated head variables, constants before variables),
+        # creation penalty, creation-aware lazy search and bounded Skolem
+        # terms. Without p2-constfix the relaxation wrongly reports this
+        # task as unsolvable. The exact initial value (penalty 100 + three
+        # unit-cost actions) pins the relaxed plan down.
+        'instance': 'domains/object-creation-p2/prob01.pddl',
+        'label': 'object-creation-p2-01',
+        'cost': 3,
+        'validate': False,
+        'configs': [('lazy-po', 'ff', 'yannakakis'),
+                    ('lazy-po', 'ff', 'full_reducer'),
+                    ('lazy', 'ff', 'join')],
+        'required_output': ['Initial heuristic value 103'],
+        'extra_args_by_config': {
+            ('lazy-po', 'ff', 'yannakakis'):
+                ['--param', 'p2-constfix=1', '--param', 'p2-create-penalty=100',
+                 '--param', 'p2-eager-create=1', '--param', 'p2-defer-create=1'],
+            ('lazy-po', 'ff', 'full_reducer'):
+                ['--param', 'p2-constfix=1', '--param', 'p2-create-penalty=100',
+                 '--param', 'w1_skolem_scope=all', '--param', 'p2-skolem-width=1',
+                 '--param', 'p2-skolem-mask=1'],
+            ('lazy', 'ff', 'join'):
+                ['--param', 'p2-constfix=1', '--param', 'p2-create-penalty=100'],
         },
     },
 ]
