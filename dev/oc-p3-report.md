@@ -3,7 +3,7 @@
 No behaviour change without the new switches. `run-tests.py`: only the usual "plan was not validated" failures (no VAL). No domain file or generator changed.
 
 ## 1. Validator
-`dev/oc-validate.py` covers the whole fragment: derived atoms are recomputed before every precondition/goal check by a naive stratified fixpoint (negation as failure; stratification asserted), negated literals, (in)equalities, hidden parameters by backtracking. Still naive Python; mutation-tested. Every plan of every run below was replayed: **1498 plans, 0 invalid**.
+`dev/oc-validate.py` covers the whole fragment: derived atoms are recomputed before every precondition/goal check by a naive stratified fixpoint (negation as failure; stratification asserted), negated literals, (in)equalities, hidden parameters by backtracking. Still naive; mutation-tested. Every plan of every run below was replayed: **1498 plans, 0 invalid**.
 
 ## 2. Garbage collection: `--param p3-gc=1` (implies sym-canonical)
 `src/search/symmetry/garbage.{h,cc}`; the full argument is in the header.
@@ -19,7 +19,7 @@ Blind A* on cutting-stock p01: 876 registered states -> 66, cost 16. New tests i
 ## 3. Why lazy-po loops
 `LazySearch::get_top_node` never increments `priority_regular`: the regular list is served only when the preferred list is **empty**. On p01, after buy/cut/ship the only way on is a non-preferred `buy-rod` (the relaxed plan welds leftovers), while cut -> weld -> cut cycles produce new preferred states (same rods, more dead objects) forever. Boosting and creation preference are not the cause.
 
-Fixes: (a) `p3-gc` turns the cycle into a duplicate, the preferred list drains (p01: 12 expansions). (b) `--param p3-alt=1`: the list with fewer pops is served, progress credits the preferred list 1000 pops. Alone: 8/15 on cutting-stock (p01 after 2021 expansions); identical expansions to the default on the other seven domains at 10s.
+Fixes: (a) `p3-gc` turns the cycle into a duplicate, the preferred list drains (p01: 12 expansions). (b) `--param p3-alt=1`: the list with fewer pops is served, progress credits the preferred list 1000 pops. Alone: 8/15 on cutting-stock; identical expansions to the default on the other seven domains at 10s.
 
 ## 4. graph-coloring and staffing
 Cause: the goal `forall (?v) (painted ?v)` becomes one negated derived atom, so goalcount is 0/1 and FF is 0: **every configuration searches blind**. sym-canonical merges interchangeable colours/workers (graph-coloring p03 gbfs 14698 -> 2978 expansions, staffing p05 30646 -> 3106; coverage 4 -> 5) but stays blind; 60s gives 6 and 5.
@@ -60,4 +60,4 @@ Cutting-stock: sym-canonical alone lets gbfs solve 15/15 but canonicalizing many
 
 Suggested default for object-creation tasks: `p3-gc=1`, `p3-alt=1`, `--expand-goal-quantifiers`. Not done: capacity/negation-aware heuristics.
 
-`sym-check.py --variants gc,sym` (2s, 8 domains): 2430 runs, 293 compared with plain (bfs length, A* cost, registered states), 0 errors. Raw tables: `dev/oc-p3-results.txt`.
+`sym-check.py --variants gc,sym` (2s, 8 domains): 2430 runs, 293 compared with plain, 0 errors. Raw tables: `dev/oc-p3-results.txt`.
