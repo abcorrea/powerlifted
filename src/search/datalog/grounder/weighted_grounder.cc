@@ -2,6 +2,7 @@
 
 #include "../datalog.h"
 #include "../skolem.h"
+#include "../../options.h"
 
 #include "../rules/join.h"
 #include "../rules/product.h"
@@ -253,6 +254,40 @@ int WeightedGrounder::ground(Datalog &datalog, std::vector<Fact> &state_facts, i
                 product(rule, current_fact, position_in_the_body, newfacts);
             }
 
+            if (skolem_width > 0 && skolem_terms_enabled && !skolem_rule.empty()) {
+                size_t kept = 0;
+                for (size_t i = 0; i < newfacts.size(); ++i) {
+                    int terms[4];
+                    int num_terms = 0;
+                    for (const auto &arg : newfacts[i].get_arguments()) {
+                        int o = arg.get_index();
+                        if (!Skolem::is_skolem(o) || Skolem::is_placeholder(o)) continue;
+                        bool seen = false;
+                        for (int t = 0; t < num_terms && t < 4; ++t) seen |= (terms[t] == o);
+                        if (!seen) {
+                            if (num_terms < 4) terms[num_terms] = o;
+                            ++num_terms;
+                        }
+                    }
+                    if (num_terms > skolem_width) continue;
+                    if (kept != i) newfacts[kept] = std::move(newfacts[i]);
+                    ++kept;
+                }
+                newfacts.erase(newfacts.begin() + kept, newfacts.end());
+            }
+            if (!head_duplicates.empty() && !head_duplicates[rule_index].empty()) {
+                for (auto &new_fact : newfacts) {
+                    for (const auto &group : head_duplicates[rule_index]) {
+                        int value = -1;
+                        for (int pos : group)
+                            if (new_fact.argument(pos).is_object())
+                                value = new_fact.argument(pos).get_index();
+                        if (value < 0) continue;
+                        for (int pos : group)
+                            new_fact.set_argument_to_object(pos, value);
+                    }
+                }
+            }
             // Note: using for loop for performance reasons, this is a heavily used loop
             for (unsigned i=0, sz=newfacts.size(); i < sz; ++i) {
                 auto& new_fact = newfacts[i];
@@ -343,7 +378,7 @@ void WeightedGrounder::project(const RuleBase &rule_, const Fact &fact, std::vec
         }
     }
 
-    if (!skolem_rule.empty() && skolem_rule[rule.get_index()]) {
+    if (!skolem_rule.empty() && skolem_terms_enabled && skolem_rule[rule.get_index()]) {
         // Effect rule of a creating schema: 'fact' is the action atom, whose
         // arguments instantiate all schema parameters. Replace the generic
         // Skolem constants by the Skolem terms of this instantiation.
@@ -563,6 +598,31 @@ void WeightedGrounder::product(
 }
 
 void WeightedGrounder::create_rule_matcher(const Datalog &lp) {
+    skolem_width = Options::param_int("p2-skolem-width", 0);
+    if (Options::param_bool("p2-constfix")) {
+        bool any = false;
+        std::vector<std::vector<std::vector<int>>> dups(lp.get_rules().size());
+        for (const auto &rule : lp.get_rules()) {
+            const Arguments &head = rule->get_effect_arguments();
+            std::vector<char> seen(head.size(), 0);
+            for (size_t i = 0; i < head.size(); ++i) {
+                if (seen[i] || head.is_object(i)) continue;
+                std::vector<int> group{int(i)};
+                for (size_t j = i + 1; j < head.size(); ++j) {
+                    if (!head.is_object(j) && head[j].get_index() == head[i].get_index()) {
+                        group.push_back(int(j));
+                        seen[j] = 1;
+                    }
+                }
+                if (group.size() > 1) {
+                    if (size_t(rule->get_index()) >= dups.size()) dups.resize(rule->get_index() + 1);
+                    dups[rule->get_index()].push_back(group);
+                    any = true;
+                }
+            }
+        }
+        if (any) head_duplicates = std::move(dups);
+    }
     if (Skolem::active() && Skolem::any_parameter_dependent()) {
         // Mark the effect rules of creating schemas (see project()).
         for (const auto &rule : lp.get_rules()) {

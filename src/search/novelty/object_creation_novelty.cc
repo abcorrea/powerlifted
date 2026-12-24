@@ -100,13 +100,18 @@ void CreatedObjectClasses::get_classes(const DBState &state, int sequence, vecto
 bool ObjectCreationNovelty::is_enabled() { return Options::has_param("nov-oc"); }
 
 ObjectCreationNovelty::ObjectCreationNovelty(const Task &task, int width,
-                                             const string &variant_name)
+                                             const string &variant_name,
+                                             const ObjectCreationNovelty *share_classes_with)
     : width(width),
       count_cap(max(1, Options::param_int("nov-oc-count", 1))),
       partition_cap(max(0, Options::param_int("nov-oc-part-cap", 3))),
       original_number_objects(task.initial_state.get_number_objects()),
       signature_single_only(Options::param("nov-oc-sig-atoms", "all") == "single"),
-      classes(task, Options::param("nov-oc-class", "type")),
+      classes_ptr(share_classes_with
+                      ? share_classes_with->classes_ptr
+                      : make_shared<CreatedObjectClasses>(
+                            task, Options::param("nov-oc-class", "type"))),
+      classes(*classes_ptr),
       atom_ids(task.initial_state.get_relations().size())
 {
     const string v = variant_name.empty() ? Options::param("nov-oc", "class") : variant_name;

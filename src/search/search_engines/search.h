@@ -5,6 +5,7 @@
 #include "../structures.h"
 #include "../utils/system.h"
 
+#include <ctime>
 #include <utility>
 #include <vector>
 #include <map>
@@ -29,6 +30,18 @@ public:
 
     virtual void print_statistics() const = 0;
 
+    /*
+     * Optional CPU-time deadline (process CPU seconds) for engines that are
+     * run as a component of a portfolio: such an engine returns
+     * SEARCH_UNSOLVED_INCOMPLETE once time_up() holds. No deadline is set by
+     * default, and then time_up() is always false.
+     */
+    static void set_deadline(double cpu_seconds) { deadline = cpu_seconds; }
+    static void clear_deadline() { deadline = -1; }
+    static bool time_up() {
+        return deadline >= 0 && double(clock()) / CLOCKS_PER_SEC >= deadline;
+    }
+
     template <class PackedStateT>
     bool check_goal(const Task &task,
                     const SuccessorGenerator &generator,
@@ -38,6 +51,7 @@ public:
                     const SearchSpace<PackedStateT> &space) const;
 
 protected:
+    static double deadline;
 
     SearchStatistics statistics;
 

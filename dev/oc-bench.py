@@ -56,6 +56,20 @@ def grab(pattern, text, cast=float):
     return cast(m[-1]) if m else None
 
 
+def classify(code, solved):
+    """Outcome of a run. Crashes (signals such as SIGSEGV = -11, critical
+    errors, unknown exit codes) must not be mistaken for timeouts."""
+    if solved and code == 0:
+        return "solved"
+    if code in (23, -24, -9):       # SEARCH_OUT_OF_TIME, SIGXCPU, SIGKILL
+        return "timeout"
+    if code == 22:                  # SEARCH_OUT_OF_MEMORY
+        return "memory"
+    if code in (11, 12):            # unsolvable / unsolved incomplete
+        return "exhausted"
+    return "crash"
+
+
 def run_one(args, workdir, config, inst):
     cname, search, evaluator, extra = config
     dom, name, domain, problem = inst
@@ -65,7 +79,7 @@ def run_one(args, workdir, config, inst):
         res["error"] = "translate"
         return res
     plan = os.path.join(workdir, "plan-%s-%s-%s" % (cname, dom, name))
-    cmd = [os.path.join(REPO, "builds", "release", "search", "search"),
+    cmd = [args.binary or os.path.join(REPO, "builds", "release", "search", "search"),
            "-f", lifted, "-s", search, "-e", evaluator, "-g", args.generator,
            "--seed", "1", "--plan-file", plan] + extra
 
@@ -86,6 +100,7 @@ def run_one(args, workdir, config, inst):
     res["wall"] = round(time.time() - start, 2)
     res["code"] = code
     res["solved"] = "Solution found." in out
+    res["status"] = classify(code, res["solved"])
     res["cost"] = grab(r"Total plan cost: (\d+)", out, int)
     res["length"] = grab(r"Plan length: (\d+)", out, int)
     res["expanded"] = grab(r"Expanded (\d+) state", out, int)
@@ -105,7 +120,7 @@ def run_one(args, workdir, config, inst):
         # Replay the plan with the independent checker (dev/oc-validate.py).
         v = subprocess.run([sys.executable, os.path.join(REPO, "dev", "oc-validate.py"),
                             lifted, plan], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-        res["valid"] = v.returncode == 0
+        res["valid"] = v.returncode == 0 and b"Plan valid" in v.stdout
         if not res["valid"]:
             sys.stderr.write("INVALID PLAN: %s %s %s\n" % (cname, dom, name))
     if os.path.exists(plan):
@@ -114,7 +129,9 @@ def run_one(args, workdir, config, inst):
     sys.stderr.write("%s %s %s: %s\n" % (
         cname, dom, name,
         "cost=%s exp=%s t=%s" % (res["cost"], res["expanded"], res["time"])
-        if res["solved"] else "unsolved"))
+        if res["solved"] else "unsolved [%s, exit code %s]" % (res["status"], code)))
+    if res["status"] == "crash":
+        sys.stderr.write("CRASH: %s %s %s exit code %s\n" % (cname, dom, name, code))
     sys.stderr.flush()
     if args.out:
         with open(args.out + ".jsonl", "a") as f:
@@ -133,6 +150,9 @@ def main():
     p.add_argument("--generator", default="yannakakis")
     p.add_argument("--out", default=None)
     p.add_argument("--workdir", default=None)
+    p.add_argument("--binary", default=None,
+                   help="search binary (default: builds/release/search/search); "
+                        "benchmark a copy to keep building while runs are going")
     p.add_argument("--validate", action="store_true",
                    help="replay every plan with dev/oc-validate.py")
     args = p.parse_args()
@@ -168,6 +188,17 @@ def main():
             cost = sum(r["cost"] or 0 for r in s)
             row += "%-22s" % ("%d/%d (c=%d)" % (len(s), len(rs), cost))
         print(row + str(tot))
+    print()
+    print("Unsolved runs by outcome (a crash is a bug, not a timeout):")
+    for c in configs:
+        rs = [r for r in results if r["config"] == c[0] and not r["solved"]]
+        counts = {}
+        for r in rs:
+            counts[r.get("status", "?")] = counts.get(r.get("status", "?"), 0) + 1
+        crashed = ["%s/%s(%s)" % (r["domain"][:8], r["instance"], r.get("code"))
+                   for r in rs if r.get("status") == "crash"]
+        print("%-28s" % c[0] + " ".join("%s=%d" % kv for kv in sorted(counts.items()))
+              + ("   CRASHES: " + " ".join(crashed) if crashed else ""))
     print()
     print("Per-instance (cost/expanded/time; '-' = unsolved):")
     for d, name, _, _ in insts:

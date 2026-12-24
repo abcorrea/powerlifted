@@ -64,6 +64,12 @@ class Skolem {
     // Indexed by schema: are its created objects parameter-dependent terms?
     static std::vector<char> schema_uses_parameters;
     static bool any_uses_parameters;
+    // --param p2-skolem-mask=1: irrelevant_parameter[schema][i] is set iff
+    // parameter i of the schema occurs in no effect and in no precondition
+    // other than unary static ones. Instantiations that differ only in such
+    // parameters create indistinguishable objects, so Skolem terms ignore
+    // them (the argument is stored as -1).
+    static std::vector<std::vector<char>> irrelevant_parameter;
     // (schema, fresh var index) -> placeholder
     static std::unordered_map<long long, int> placeholder_of;
     static std::unordered_map<GroundAtom, int, TupleHash> interned;
@@ -137,8 +143,13 @@ public:
 template <class Args>
 int Skolem::intern(int placeholder_const, const Args &args) {
     int depth = 1;
+    const std::vector<char> *mask = nullptr;
+    if (!irrelevant_parameter.empty())
+        mask = &irrelevant_parameter[constants[placeholder_const - BASE].schema];
+    size_t position = 0;
     for (const auto &a : args) {
         int o = a.get_index();
+        if (mask && position < mask->size() && (*mask)[position++]) continue;
         if (o >= BASE) {
             depth = std::max(depth, constants[o - BASE].depth + 1);
         }
@@ -146,12 +157,17 @@ int Skolem::intern(int placeholder_const, const Args &args) {
     if (depth > max_depth) return placeholder_const;
     GroundAtom key;
     key.push_back(placeholder_const);
-    for (const auto &a : args) key.push_back(a.get_index());
+    position = 0;
+    for (const auto &a : args) {
+        bool masked = mask && position < mask->size() && (*mask)[position];
+        ++position;
+        key.push_back(masked ? -1 : a.get_index());
+    }
     auto it = interned.find(key);
     if (it != interned.end()) return it->second;
     const Constant &generic = constants[placeholder_const - BASE];
     Constant c{generic.schema, generic.fresh_var, placeholder_const, depth, {}};
-    for (const auto &a : args) c.arguments.push_back(a.get_index());
+    c.arguments.assign(key.begin() + 1, key.end());
     int id = BASE + int(constants.size());
     constants.push_back(std::move(c));
     interned.emplace(std::move(key), id);

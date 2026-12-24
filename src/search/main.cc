@@ -11,6 +11,7 @@
 #include "successor_generators/fresh_object_pruning.h"
 #include "successor_generators/successor_generator_factory.h"
 #include "symmetry/canonicalizer.h"
+#include "symmetry/garbage.h"
 #include "utils/system.h"
 
 #include <iostream>
@@ -56,6 +57,11 @@ int main(int argc, char *argv[])
         std::set<std::string> OBJ_CREATION_SEARCH = {
             "astar", "bfs", "bfws1", "bfws2", "iw1", "iw2", "gbfs", "lazy",
             "lazy-po", "lazy-prune",
+            // R_x counters match Skolem positions (novelty/atom_counter.h);
+            // alt-bfws* and dq-bfws* need a delete-relaxation evaluator.
+            "bfws1-rx", "bfws2-rx", "dq-bfws1-rx", "dq-bfws2-rx", "alt-bfws1", "alt-bfws2",
+            // Sequential portfolio of the above (search_engines/portfolio_search.h).
+            "p1-portfolio",
             // Creation-aware engines (search_engines/creation_aware_search.h).
             "oc-gbfs", "ocb-gbfs", "ocb-gbfs-budget", "oct-gbfs", "ocw-gbfs",
             "ocs-gbfs", "ocs-gbfs-bias", "ocd-gbfs", "ocd-gbfs-stall", "ocd-gbfs-empty"};
@@ -99,6 +105,9 @@ int main(int argc, char *argv[])
             exit_with(utils::ExitCode::SEARCH_UNSUPPORTED);
         }
     }
+
+    if (symmetry::gc_enabled() && task.has_object_creation())
+        symmetry::GarbageAnalysis(task).dump(task);
 
     cout << "IMPORTANT: Assuming that negative effects are always listed first. "
             "(This is guaranteed by the default translator.)"

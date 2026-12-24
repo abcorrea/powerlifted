@@ -10,6 +10,7 @@
 #include "../utils/hash.h"
 
 #include <cstdint>
+#include <memory>
 #include <string>
 #include <utility>
 #include <vector>
@@ -111,7 +112,10 @@ public:
     static bool is_enabled();
 
     //! The variant is taken from "--param nov-oc" unless a name is given.
-    ObjectCreationNovelty(const Task &task, int width, const std::string &variant_name = "");
+    //! A second evaluator that is given the creation sequences of another
+    //! one (tie-breaking) must share its class tracker.
+    ObjectCreationNovelty(const Task &task, int width, const std::string &variant_name = "",
+                          const ObjectCreationNovelty *share_classes_with = nullptr);
 
     int root_sequence() const { return classes.root(); }
     int child_sequence(int parent_sequence, const ActionSchema &action)
@@ -153,7 +157,8 @@ private:
     int original_number_objects;
     bool signature_single_only;
 
-    CreatedObjectClasses classes;
+    std::shared_ptr<CreatedObjectClasses> classes_ptr;
+    CreatedObjectClasses &classes;
 
     // Feature interning. Abstract atoms get ids through atom_ids (one map per
     // predicate); (abstract atom, k >= 2) pairs through count_ids.

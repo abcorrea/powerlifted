@@ -65,6 +65,7 @@ set(SEARCH_ENGINE_SOURCES
         search_engines/greedy_best_first_search.cc
         search_engines/lazy_search.cc
         search_engines/nodes.cc
+        search_engines/portfolio_search.cc
         search_engines/search.cc
         search_engines/search_factory.cc
         search_engines/search_space.cc
@@ -73,7 +74,8 @@ set(SEARCH_ENGINE_SOURCES
 set(STATE_SOURCES
         states/sparse_states.cc
         states/state.cc
-        symmetry/canonicalizer.cc)
+        symmetry/canonicalizer.cc
+        symmetry/garbage.cc)
 
 set(SUCCESSOR_GENERATOR_SOURCES
         successor_generators/clique_bron_kerbosch.cc

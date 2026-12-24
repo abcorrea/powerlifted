@@ -22,6 +22,9 @@ SEARCH_CHOICES = ["astar",
                   "lazy",
                   "lazy-po",
                   "lazy-prune",
+                  # Sequential portfolio (object creation), see
+                  # src/search/search_engines/portfolio_search.h
+                  "p1-portfolio",
                   # Creation-aware engines (object creation), see
                   # src/search/search_engines/creation_aware_search.h
                   "oc-gbfs",
