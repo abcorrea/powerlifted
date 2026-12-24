@@ -21,7 +21,7 @@
 | dq-bfws1-rx / dq-bfws2-rx; alt-bfws1 / alt-bfws2 (ff, N) | | | | | 34 / 39; 43 / 45 |
 | alt-bfws2 add N | 20 (843) | 9 (58) | 13 (654) | 5 (101) | 47 |
 | pf: b2-dq 0.3 -> bfws2-sig | 20 (950) | 9 (70) | 15 (1115) | 6 (158) | 50 |
-| pf alt2-add 0.3 -> sig; pf3 | | | | | 49; 47 |
+| pf alt2-add 0.3 -> sig; pf3 (alt2-add 0.2, sig 0.5, class-sig) | | | | | 49; 47 |
 | pfA: bfws2-sig 0.75 -> class-sig | 16 | 9 | 15 | 6 | 46 |
 | pfB: alt2-add 0.1, sig 0.65, class-sig (default) | 17 | 9 | 15 | 6 | 47 |
 
@@ -36,7 +36,7 @@
 | pfB (`-s p1-portfolio` default) | 20 (841) | 9 (70) | 18 (2469) | 11 (672) | 58 |
 | **pfA** | 20 (807) | 10 (91) | 18 (2431) | 11 (682) | **59** |
 
-`sym-canonical=1` on bfws2 N, alt-bfws2 add, pf(alt2-add), pf3: identical coverage at 60s (54 / 49 / 52 / 57), costs within 2%, no memory-outs either way; +-2 at 10s (cluster noise). Neutral.
+`sym-canonical=1` on bfws2 N, alt-bfws2 add, pf(alt2-add), pf3: identical coverage at 60s (54 / 49 / 52 / 57), costs within 2%, no memory-outs either way; +-2 at 10s. Neutral.
 
 ## Second set: `dev/oc-domains` (60 instances, `sym-validate=1`, all plans replayed OK)
 
