@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <iostream>
 #include <limits>
+#include <map>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -19,6 +20,15 @@ class Options {
     bool novelty_early_stop;
     unsigned seed;
 
+    // Experimental "--param KEY=VALUE" settings. They are kept in a
+    // process-wide registry so that any component can read them through
+    // Options::param*() without the Options object being plumbed to it.
+    static std::map<std::string, std::string> &param_registry()
+    {
+        static std::map<std::string, std::string> registry;
+        return registry;
+    }
+
     static void print_help()
     {
         std::cout << "Allowed options:\n"
@@ -32,7 +42,9 @@ class Options {
                   << "  --full-novelty-check[=BOOL] Use full-state novelty checking "
                      "(default: false)\n"
                   << "  --novelty-early-stop[=BOOL] Stop evaluating novelty early "
-                     "(default: false)\n";
+                     "(default: false)\n"
+                  << "  --param KEY=VALUE    Experimental setting read by individual "
+                     "components (repeatable)\n";
     }
 
     static bool is_option_name(const std::string &arg)
@@ -175,6 +187,16 @@ public:
                          has_inline_value(arg, "--novelty-early-stop")) {
                     novelty_early_stop = take_bool_value(args, i, "--novelty-early-stop");
                 }
+                else if (is_named_option(arg, "--param") || has_inline_value(arg, "--param")) {
+                    const std::string kv = take_required_value(args, i, "--param");
+                    const std::size_t eq = kv.find('=');
+                    if (eq == std::string::npos) {
+                        param_registry()[kv] = "1";
+                    }
+                    else {
+                        param_registry()[kv.substr(0, eq)] = kv.substr(eq + 1);
+                    }
+                }
                 else if (is_option_name(arg)) {
                     throw std::runtime_error("Unknown option '" + arg + "'.");
                 }
@@ -207,6 +229,27 @@ public:
     bool get_novelty_early_stop() const { return novelty_early_stop; }
 
     unsigned get_seed() const { return seed; }
+
+    static bool has_param(const std::string &key) { return param_registry().count(key) > 0; }
+
+    static std::string param(const std::string &key, const std::string &default_value = "")
+    {
+        auto it = param_registry().find(key);
+        return it == param_registry().end() ? default_value : it->second;
+    }
+
+    static int param_int(const std::string &key, int default_value)
+    {
+        auto it = param_registry().find(key);
+        return it == param_registry().end() ? default_value : std::stoi(it->second);
+    }
+
+    static bool param_bool(const std::string &key, bool default_value = false)
+    {
+        auto it = param_registry().find(key);
+        return it == param_registry().end() ? default_value
+                                            : parse_bool_value(it->second, "--param " + key);
+    }
 };
 
 #endif  // SEARCH_OPTIONS_H

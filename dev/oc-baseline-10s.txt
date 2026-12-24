@@ -1,0 +1,83 @@
+config                      cluster-management    comm-ring             logistics-company     settlers-object-crea  total
+gbfs-gc                     4/20 (c=99)           2/15 (c=5)            6/20 (c=99)           4/20 (c=56)           16
+bfws1-gc                    0/20 (c=0)            4/15 (c=14)           0/20 (c=0)            5/20 (c=103)          9
+bfws2-gc                    0/20 (c=0)            4/15 (c=14)           0/20 (c=0)            6/20 (c=194)          10
+lazy-gc                     3/20 (c=59)           1/15 (c=2)            4/20 (c=49)           4/20 (c=60)           12
+bfs                         1/20 (c=9)            2/15 (c=5)            2/20 (c=20)           3/20 (c=30)           8
+
+Per-instance (cost/expanded/time; '-' = unsolved):
+cluster-man  p01                               9/11/0.0s                 -                         -                         9/22/0.0s                 9/34/0.0s                 
+cluster-man  p02                               25/11546/0.7s             -                         -                         25/34157/2.1s             -                         
+cluster-man  p03                               40/41569/3.0s             -                         -                         -                         -                         
+cluster-man  p04                               -                         -                         -                         -                         -                         
+cluster-man  p05                               -                         -                         -                         -                         -                         
+cluster-man  p06                               -                         -                         -                         -                         -                         
+cluster-man  p07                               -                         -                         -                         -                         -                         
+cluster-man  p08                               -                         -                         -                         -                         -                         
+cluster-man  p09                               -                         -                         -                         -                         -                         
+cluster-man  p10                               25/25795/1.9s             -                         -                         25/83997/7.0s             -                         
+cluster-man  p11                               -                         -                         -                         -                         -                         
+cluster-man  p12                               -                         -                         -                         -                         -                         
+cluster-man  p13                               -                         -                         -                         -                         -                         
+cluster-man  p14                               -                         -                         -                         -                         -                         
+cluster-man  p15                               -                         -                         -                         -                         -                         
+cluster-man  p16                               -                         -                         -                         -                         -                         
+cluster-man  p17                               -                         -                         -                         -                         -                         
+cluster-man  p18                               -                         -                         -                         -                         -                         
+cluster-man  p19                               -                         -                         -                         -                         -                         
+cluster-man  p20                               -                         -                         -                         -                         -                         
+comm-ring    no-zero-prod                      -                         -                         -                         -                         -                         
+comm-ring    problem-double-zero-prod          -                         -                         -                         -                         -                         
+comm-ring    problem-equality-inv              -                         5/817/0.5s                5/817/0.7s                -                         -                         
+comm-ring    problem-neg-cancellation          -                         -                         -                         -                         -                         
+comm-ring    problem-neg-diff-distribution     -                         -                         -                         -                         -                         
+comm-ring    problem-neg-identity              -                         4/408/0.2s                4/408/0.2s                -                         -                         
+comm-ring    problem-neg-mult-id               -                         -                         -                         -                         -                         
+comm-ring    problem-neg-prod-cancellation     3/7408/3.8s               3/263/0.1s                3/263/0.2s                -                         3/7407/3.8s               
+comm-ring    problem-neg-prod                  -                         -                         -                         -                         -                         
+comm-ring    problem-neg-sum-distribution      -                         -                         -                         -                         -                         
+comm-ring    problem-unique-inverse            -                         -                         -                         -                         -                         
+comm-ring    problem-zero-prod                 -                         -                         -                         -                         -                         
+comm-ring    problem-zero-sum                  2/6/0.0s                  2/5/0.0s                  2/5/0.0s                  2/44/0.0s                 2/5/0.0s                  
+comm-ring    undeclared-1                      -                         -                         -                         -                         -                         
+comm-ring    undeclared-2                      -                         -                         -                         -                         -                         
+logistics-c  p01                               8/23/0.0s                 -                         -                         8/37/0.0s                 8/65/0.0s                 
+logistics-c  p02                               12/85/0.0s                -                         -                         12/205/0.0s               12/22562/1.6s             
+logistics-c  p03                               -                         -                         -                         -                         -                         
+logistics-c  p04                               -                         -                         -                         -                         -                         
+logistics-c  p05                               -                         -                         -                         -                         -                         
+logistics-c  p06                               -                         -                         -                         -                         -                         
+logistics-c  p07                               -                         -                         -                         -                         -                         
+logistics-c  p08                               23/66428/3.1s             -                         -                         -                         -                         
+logistics-c  p09                               15/562/0.0s               -                         -                         15/1448/0.0s              -                         
+logistics-c  p10                               27/129350/6.1s            -                         -                         -                         -                         
+logistics-c  p11                               -                         -                         -                         -                         -                         
+logistics-c  p12                               -                         -                         -                         -                         -                         
+logistics-c  p13                               -                         -                         -                         -                         -                         
+logistics-c  p14                               -                         -                         -                         -                         -                         
+logistics-c  p15                               -                         -                         -                         -                         -                         
+logistics-c  p16                               -                         -                         -                         -                         -                         
+logistics-c  p17                               14/1482/0.1s              -                         -                         14/4408/0.2s              -                         
+logistics-c  p18                               -                         -                         -                         -                         -                         
+logistics-c  p19                               -                         -                         -                         -                         -                         
+logistics-c  p20                               -                         -                         -                         -                         -                         
+settlers-ob  p01                               -                         -                         -                         -                         -                         
+settlers-ob  p02                               10/122/0.0s               10/35/0.0s                10/35/0.0s                12/852/0.1s               10/3327/0.3s              
+settlers-ob  p03                               -                         -                         -                         -                         -                         
+settlers-ob  p04                               -                         -                         -                         -                         -                         
+settlers-ob  p05                               10/47/0.0s                10/22/0.0s                10/22/0.0s                12/182/0.0s               10/363/0.0s               
+settlers-ob  p06                               -                         -                         -                         -                         -                         
+settlers-ob  p07                               10/6/0.0s                 10/5/0.0s                 10/5/0.0s                 10/44/0.0s                10/49199/9.2s             
+settlers-ob  p08                               -                         -                         -                         -                         -                         
+settlers-ob  p09                               -                         -                         91/19860/4.6s             -                         -                         
+settlers-ob  p10                               -                         -                         -                         -                         -                         
+settlers-ob  p11                               -                         -                         -                         -                         -                         
+settlers-ob  p12                               -                         -                         -                         -                         -                         
+settlers-ob  p13                               -                         -                         -                         -                         -                         
+settlers-ob  p14                               -                         -                         -                         -                         -                         
+settlers-ob  p15                               -                         -                         -                         -                         -                         
+settlers-ob  p16                               -                         -                         -                         -                         -                         
+settlers-ob  p17                               -                         -                         -                         -                         -                         
+settlers-ob  p18                               26/13/0.0s                26/12/0.0s                26/12/0.0s                26/522/0.5s               -                         
+settlers-ob  p19                               -                         -                         -                         -                         -                         
+settlers-ob  p20                               -                         47/401/0.4s               47/401/0.9s               -                         -                         
