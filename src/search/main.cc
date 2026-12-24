@@ -10,6 +10,7 @@
 #include "successor_generators/successor_generator.h"
 #include "successor_generators/fresh_object_pruning.h"
 #include "successor_generators/successor_generator_factory.h"
+#include "symmetry/canonicalizer.h"
 #include "utils/system.h"
 
 #include <iostream>
@@ -126,6 +127,7 @@ int main(int argc, char *argv[])
         auto exitcode = search->search(task, *sgen, *heuristic);
         search->print_statistics();
         heuristic->print_statistics();
+        symmetry::print_statistics();
         utils::report_exit_code_reentrant(exitcode);
         return static_cast<int>(exitcode);
     }

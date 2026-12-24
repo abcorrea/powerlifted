@@ -543,6 +543,79 @@ AXIOM_PLAN_TESTS = [
         'validate': False,
         'configs': [('bfs', 'blind', 'yannakakis')],
     },
+    {
+        # Duplicate detection modulo renaming of created objects
+        # (--param sym-canonical=1): the interchangeable couriers collapse
+        # the 1145 states that plain bfs registers to 236, the plan found on
+        # canonical states is translated back and replay-validated by the
+        # planner ("Plan validation: OK"), and the optimal cost is kept.
+        'instance': 'domains/object-creation-symmetry/prob01.pddl',
+        'label': 'object-creation-symmetry-01',
+        'cost': 9,
+        'validate': False,
+        'configs': [('bfs', 'blind', 'yannakakis'),
+                    ('astar', 'blind', 'full_reducer'),
+                    ('gbfs', 'goalcount', 'yannakakis'),
+                    ('lazy', 'goalcount', 'yannakakis')],
+        'required_output': ['Plan validation: OK'],
+        'extra_args_by_config': {
+            ('bfs', 'blind', 'yannakakis'): ['--param', 'sym-canonical=1'],
+            ('astar', 'blind', 'full_reducer'): ['--param', 'sym-canonical=1'],
+            ('gbfs', 'goalcount', 'yannakakis'): ['--param', 'sym-canonical=1'],
+            ('lazy', 'goalcount', 'yannakakis'): ['--param', 'sym-canonical=1'],
+        },
+        'required_output_by_config': {
+            ('bfs', 'blind', 'yannakakis'): ['Number of registered states: 236'],
+            ('astar', 'blind', 'full_reducer'): ['Number of registered states: 236'],
+        },
+    },
+    {
+        # The same task without canonicalization: pins the plain state count
+        # so that the reduction above stays visible, and checks the replay
+        # validation on its own (--param sym-validate=1).
+        'instance': 'domains/object-creation-symmetry/prob01.pddl',
+        'label': 'object-creation-symmetry-01-plain',
+        'cost': 9,
+        'validate': False,
+        'configs': [('bfs', 'blind', 'yannakakis')],
+        'required_output': ['Plan validation: OK', 'Number of registered states: 1145'],
+        'extra_args_by_config': {
+            ('bfs', 'blind', 'yannakakis'): ['--param', 'sym-validate=1'],
+        },
+    },
+    {
+        # Width-based search with novelty measures that abstract created
+        # objects (--param nov-oc=..., novelty/object_creation_novelty.h):
+        # signature, counting + partition, tie-breaking evaluator, and the
+        # combination with the symmetry reduction. Plans are replayed by the
+        # planner.
+        'instance': 'domains/object-creation-symmetry/prob01.pddl',
+        'label': 'object-creation-novelty-01',
+        'cost': 9,
+        'validate': False,
+        'configs': [('bfws1', 'goalcount', 'yannakakis'),
+                    ('bfws2', 'goalcount', 'yannakakis'),
+                    ('bfws1', 'goalcount', 'full_reducer'),
+                    ('bfws2', 'goalcount', 'full_reducer'),
+                    ('bfws1', 'goalcount', 'join')],
+        'required_output': ['Plan validation: OK', 'Object-creation novelty: variant='],
+        'extra_args_by_config': {
+            ('bfws1', 'goalcount', 'yannakakis'):
+                ['--param', 'sym-validate=1', '--param', 'nov-oc=sig'],
+            ('bfws2', 'goalcount', 'yannakakis'):
+                ['--param', 'sym-validate=1', '--param', 'nov-oc=class',
+                 '--param', 'nov-oc-count=2', '--param', 'nov-oc-part=classes'],
+            ('bfws1', 'goalcount', 'full_reducer'):
+                ['--param', 'sym-canonical=1', '--param', 'nov-oc=skip',
+                 '--param', 'nov-oc-tiebreak=sig'],
+            ('bfws2', 'goalcount', 'full_reducer'):
+                ['--param', 'sym-canonical=1', '--param', 'nov-oc=sig',
+                 '--param', 'nov-oc-sig-atoms=single'],
+            ('bfws1', 'goalcount', 'join'):
+                ['--param', 'sym-validate=1', '--param', 'nov-oc=class',
+                 '--param', 'nov-oc-class=schema'],
+        },
+    },
 ]
 
 # The IPC derived-predicate domains that fall inside the supported fragment

@@ -52,6 +52,7 @@ set(HEURISTIC_SOURCES
         heuristics/utils.cc)
 
 set(NOVELTY_SOURCES
+        novelty/object_creation_novelty.cc
         novelty/standard_novelty.cc)
 
 set(SEARCH_ENGINE_SOURCES
@@ -71,7 +72,8 @@ set(SEARCH_ENGINE_SOURCES
 
 set(STATE_SOURCES
         states/sparse_states.cc
-        states/state.cc)
+        states/state.cc
+        symmetry/canonicalizer.cc)
 
 set(SUCCESSOR_GENERATOR_SOURCES
         successor_generators/clique_bron_kerbosch.cc

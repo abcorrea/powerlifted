@@ -29,6 +29,10 @@ correctness regressions quickly before running larger experiments elsewhere.
 4. Novelty / width-based smoke tests.
    These tests evaluate `bfws1`, `bfws1-rx`, `alt-bfws1`, and `dq-bfws1-rx`,
    including the novelty-related command-line flags.
+   `object-creation-novelty-01` covers the novelty measures that abstract
+   created objects (`--param nov-oc=skip|plain|class|rank|sig`, documented in
+   `src/search/novelty/object_creation_novelty.h`), alone and combined with
+   the symmetry reduction.
 5. Axiom (derived predicate) tests.
    The `axioms-*` domains cover recursion, multiple strata, existential body
    variables, constants and inequalities in axiom bodies, disjunctive and
@@ -64,6 +68,16 @@ correctness regressions quickly before running larger experiments elsewhere.
    created objects; `dev/oc-validate.py TASK.lifted PLAN` replays such a
    plan on the translator output instead (`dev/oc-bench.py --validate`
    does this for every plan of a benchmark run).
+8. Symmetry reduction over created objects.
+   `object-creation-symmetry/` has interchangeable created couriers. With
+   `--param sym-canonical=1` the state packer registers states modulo a
+   renaming of the created objects (`src/search/symmetry/canonicalizer.h`
+   lists the parameters). The tests pin the number of registered states
+   with and without it, the optimal cost, and the planner's own replay
+   check of the plan (`Plan validation: OK`, also available on its own
+   with `--param sym-validate=1`). `dev/sym-check.py --benchmarks PATH`
+   compares all canonicalization variants against the plain search on
+   the object-creation benchmarks.
 
 8. Creation-aware search engines and redundant-creation pruning.
    `object-creation-search/` is a small delivery task where trucks are

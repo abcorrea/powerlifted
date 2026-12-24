@@ -33,6 +33,20 @@ class StandardNovelty {
     std::vector<AchievedGroundAtoms> achieved_atoms;
     std::vector<NoveltySet> atom_mapping;
 
+    /*
+     * Atoms that mention created objects are ignored by this evaluator (see
+     * novelty/object_creation_novelty.h for measures that use them). Objects
+     * have indices 0..n-1 and the first created object has index n.
+     */
+    bool is_created_object(int object) const { return object >= original_number_objects; }
+
+    bool mentions_created_object(const GroundAtom &atom) const {
+        for (int e : atom) {
+            if (is_created_object(e)) return true;
+        }
+        return false;
+    }
+
     int compute_position_of_predicate_indices_pair(int idx_1, int idx_2);
 
     int compute_position_of_r_g_tuple(int unreached_goal_atoms, int unreached_relevant_atoms)
