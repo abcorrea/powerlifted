@@ -98,7 +98,8 @@ void CreatedObjectClasses::get_classes(int sequence, vector<int> &result) const
 
 bool ObjectCreationNovelty::is_enabled() { return Options::has_param("nov-oc"); }
 
-ObjectCreationNovelty::ObjectCreationNovelty(const Task &task, int width)
+ObjectCreationNovelty::ObjectCreationNovelty(const Task &task, int width,
+                                             const string &variant_name)
     : width(width),
       count_cap(max(1, Options::param_int("nov-oc-count", 1))),
       partition_cap(max(0, Options::param_int("nov-oc-part-cap", 3))),
@@ -107,7 +108,7 @@ ObjectCreationNovelty::ObjectCreationNovelty(const Task &task, int width)
       classes(task, Options::param("nov-oc-class", "type")),
       atom_ids(task.initial_state.get_relations().size())
 {
-    const string v = Options::param("nov-oc", "class");
+    const string v = variant_name.empty() ? Options::param("nov-oc", "class") : variant_name;
     if (v == "skip")
         variant = Variant::SKIP;
     else if (v == "plain")

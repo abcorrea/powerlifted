@@ -84,11 +84,21 @@ utils::ExitCode BestFirstWidthSearch<PackedStateT>::search(const Task &task,
     // used instead of the standard evaluator. It needs to know, for each
     // state, the classes of its created objects ("creation sequence").
     std::unique_ptr<ObjectCreationNovelty> oc_novelty;
+    std::unique_ptr<ObjectCreationNovelty> oc_tiebreak;
     phmap::flat_hash_map<int, int> oc_sequence_of_state;
     if (ObjectCreationNovelty::is_enabled()) {
         oc_novelty = std::make_unique<ObjectCreationNovelty>(task, width);
         oc_sequence_of_state.insert({root_node.state_id.id(), oc_novelty->root_sequence()});
+        if (Options::has_param("nov-oc-tiebreak")) {
+            oc_tiebreak = std::make_unique<ObjectCreationNovelty>(
+                task, Options::param_int("nov-oc-tiebreak-width", 1),
+                Options::param("nov-oc-tiebreak"));
+        }
     }
+    // Open list key: with a tie-breaking evaluator the primary novelty is
+    // refined by the secondary one (both are in 1..3 for non-goal states).
+    auto oc_queue_novelty = [](int primary, int secondary) { return 4 * primary + secondary; };
+    int tiebreak_value = 0;
 
     int novelty_value;
     if (oc_novelty)
@@ -96,15 +106,19 @@ utils::ExitCode BestFirstWidthSearch<PackedStateT>::search(const Task &task,
                                                     gc_h0, unachieved_atoms_s0);
     else
         novelty_value = novelty_evaluator.compute_novelty(task, task.initial_state, gc_h0, unachieved_atoms_s0);
+    if (oc_tiebreak)
+        tiebreak_value = oc_tiebreak->compute_novelty(task.initial_state, oc_novelty->root_sequence(),
+                                                      gc_h0, unachieved_atoms_s0);
 
     root_node.open(0, novelty_value);
 
     statistics.inc_evaluations();
     cout << "Initial heuristic value " << heuristic_layer << endl;
     statistics.report_f_value_progress(heuristic_layer);
-    queue.do_insertion(root_node.state_id, {novelty_value,
-                                            gc_h0,
-                                            0});
+    queue.do_insertion(root_node.state_id,
+                       {oc_tiebreak ? oc_queue_novelty(novelty_value, tiebreak_value) : novelty_value,
+                        gc_h0,
+                        0});
 
     map_state_to_evaluators.insert({root_node.state_id.id(), NodeNovelty(gc_h0, unachieved_atoms_s0)});
 
@@ -164,6 +178,10 @@ utils::ExitCode BestFirstWidthSearch<PackedStateT>::search(const Task &task,
                 novelty_value = oc_novelty->compute_novelty(
                     s, oc_sequence, unsatisfied_goals, unsatisfied_relevant_atoms,
                     lazy_check ? &generator.get_added_atoms() : nullptr);
+                if (oc_tiebreak)
+                    tiebreak_value = oc_tiebreak->compute_novelty(
+                        s, oc_sequence, unsatisfied_goals, unsatisfied_relevant_atoms,
+                        lazy_check ? &generator.get_added_atoms() : nullptr);
             }
             else if (!full_novelty_check and (unsatisfied_goals == unsatisfied_goal_parent) and (unsatisfied_relevant_atoms == unsatisfied_relevant_atoms_parent)) {
                 novelty_value = novelty_evaluator.compute_novelty_from_operator(task,
@@ -188,7 +206,9 @@ utils::ExitCode BestFirstWidthSearch<PackedStateT>::search(const Task &task,
 
             child_node.open(dist, novelty_value);
             if (check_goal(task, generator, timer_start, s, child_node, space)) return utils::ExitCode::SUCCESS;
-            queue.do_insertion(child_node.state_id, {novelty_value, unsatisfied_goals, dist});
+            queue.do_insertion(child_node.state_id,
+                               {oc_tiebreak ? oc_queue_novelty(novelty_value, tiebreak_value) : novelty_value,
+                                unsatisfied_goals, dist});
             map_state_to_evaluators.insert({child_node.state_id.id(), NodeNovelty(unsatisfied_goals, unsatisfied_relevant_atoms)});
         }
     }

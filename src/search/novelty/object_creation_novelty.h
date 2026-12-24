@@ -52,6 +52,10 @@
  *          of created objects, in total or per class, each capped at
  *          nov-oc-part-cap (default 3).
  *
+ * In BFWS, "--param nov-oc-tiebreak=VARIANT" adds a second evaluator (of
+ * width nov-oc-tiebreak-width, default 1) whose novelty breaks ties between
+ * states of equal primary novelty, before the number of unsatisfied goals.
+ *
  * The classes of the created objects of a state are not stored in the state.
  * They are tracked by the search engine as a "creation sequence" id (see
  * CreatedObjectClasses), an index into a trie of class sequences.
@@ -96,7 +100,8 @@ public:
     //! True if "--param nov-oc=..." was given.
     static bool is_enabled();
 
-    ObjectCreationNovelty(const Task &task, int width);
+    //! The variant is taken from "--param nov-oc" unless a name is given.
+    ObjectCreationNovelty(const Task &task, int width, const std::string &variant_name = "");
 
     int root_sequence() const { return classes.root(); }
     int child_sequence(int parent_sequence, const ActionSchema &action)
