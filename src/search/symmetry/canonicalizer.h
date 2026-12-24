@@ -4,12 +4,17 @@
 #include "../structures.h"
 
 #include <cstdint>
+#include <memory>
 #include <vector>
 
 class DBState;
 class LiftedOperatorId;
 class SuccessorGenerator;
 class Task;
+
+namespace symmetry {
+class GarbageAnalysis;
+}
 
 /*
   Symmetry reduction over created objects.
@@ -37,6 +42,10 @@ class Task;
     sym-validate=0/1  replay every plan from the initial state with the plain
                       successor generator and check applicability and the
                       goal (default: on iff sym-canonical is on)
+    p3-gc=1           also drop garbage objects: created objects that only
+                      have their birth (type) atoms left and provably can
+                      never matter again (see symmetry/garbage.h). Implies
+                      sym-canonical=1.
 */
 namespace symmetry {
 
@@ -47,6 +56,9 @@ class Canonicalizer {
 public:
     explicit Canonicalizer(int num_original_objects);
 
+    //! With garbage collection if --param p3-gc=1 (see garbage.h).
+    explicit Canonicalizer(const Task &task);
+
     /*
       Compute the canonical renaming of the created objects of the state.
       Returns false if the renaming is the identity (the state is already
@@ -55,7 +67,8 @@ public:
     bool compute(const DBState &state);
 
     //! Maps (object index - number of original objects) to the new object
-    //! index, or to -1 for objects that occur in no atom of the state.
+    //! index, or to -1 for objects that occur in no atom of the state and
+    //! for garbage objects (whose atoms must be dropped).
     const std::vector<int> &get_renaming() const { return renaming; }
 
     int get_new_number_objects() const { return num_original + num_live; }
@@ -82,6 +95,8 @@ private:
     const bool use_ir;
     const bool use_trace;
     const int max_leaves;
+    std::shared_ptr<const GarbageAnalysis> garbage;
+    std::vector<std::uint64_t> birth_mask;
 
     // Per-call scratch data.
     int num_live;
