@@ -6,6 +6,7 @@
 #include "../task.h"
 
 #include "../states/sparse_states.h"
+#include "../symmetry/canonicalizer.h"
 
 using namespace std;
 
@@ -44,6 +45,18 @@ bool SearchBase::check_goal(const Task &task,
 
     print_goal_found(generator, timer_start);
     auto plan = space.extract_plan(node);
+    if (symmetry::canonical_enabled() || symmetry::validation_enabled()) {
+        // The replay only reads the task and reuses the generator's scratch
+        // data; the search is over at this point.
+        auto &gen = const_cast<SuccessorGenerator &>(generator);
+        if (symmetry::canonical_enabled() && task.has_object_creation())
+            plan = symmetry::decanonicalize_plan(plan, task, gen);
+        if (symmetry::validation_enabled()) {
+            if (!symmetry::validate_plan(plan, task, gen))
+                utils::exit_with(utils::ExitCode::SEARCH_CRITICAL_ERROR);
+            cout << "Plan validation: OK" << endl;
+        }
+    }
     print_plan(plan, task);
     return true;
 }

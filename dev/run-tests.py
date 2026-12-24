@@ -51,6 +51,77 @@ SPECIAL_PLAN_TESTS = [
         'configs': [('bfs', 'blind', 'full_reducer')],
     },
     {
+        # Delete-relaxation heuristics with object creation: the relaxed plan
+        # must hire a courier that does not exist yet. By default the
+        # Skolem term of a created object depends on the creating action's
+        # parameters (one courier constant per depot). h^max stays
+        # admissible, so A* must return the optimal cost (13, same as
+        # bfs/blind). VAL cannot parse plans with created objects (use
+        # dev/oc-validate.py on the .lifted file).
+        'instance': 'domains/object-creation-heuristics/prob01.pddl',
+        'label': 'object-creation-heuristics-astar',
+        'cost': 13,
+        'validate': False,
+        'required_output': ['Object creation in the delete relaxation: 1 generic Skolem '
+                            'constants, Skolem term depth 1',
+                            'Initial heuristic value 8'],
+        'configs': [('astar', 'hmax', 'yannakakis'),
+                    ('astar', 'hmax', 'full_reducer')],
+    },
+    {
+        # Same with a single Skolem constant per creating schema.
+        'instance': 'domains/object-creation-heuristics/prob01.pddl',
+        'label': 'object-creation-heuristics-astar-depth0',
+        'cost': 13,
+        'validate': False,
+        'required_output': ['Skolem term depth 0', 'Initial heuristic value 6'],
+        'configs': [('astar', 'hmax', 'yannakakis')],
+        'extra_args_by_config': {
+            ('astar', 'hmax', 'yannakakis'): ['--param', 'w1_skolem_depth=0'],
+        },
+    },
+    {
+        'instance': 'domains/object-creation-heuristics/prob01.pddl',
+        'label': 'object-creation-heuristics-satisficing',
+        'cost': None,
+        'validate': False,
+        'required_output': ['Object creation in the delete relaxation', 'Solution found.'],
+        'configs': [('gbfs', 'add', 'yannakakis'),
+                    ('gbfs', 'ff', 'yannakakis'),
+                    ('gbfs', 'hmax', 'yannakakis'),
+                    ('gbfs', 'rff', 'yannakakis'),
+                    ('lazy', 'ff', 'yannakakis'),
+                    ('lazy-po', 'ff', 'yannakakis'),
+                    ('lazy-prune', 'ff', 'yannakakis')],
+    },
+    {
+        'instance': 'domains/object-creation-heuristics/prob01.pddl',
+        'label': 'object-creation-heuristics-satisficing-depth0',
+        'cost': None,
+        'validate': False,
+        'required_output': ['Skolem term depth 0', 'Solution found.'],
+        'configs': [('gbfs', 'add', 'yannakakis'),
+                    ('gbfs', 'ff', 'yannakakis'),
+                    ('gbfs', 'rff', 'yannakakis'),
+                    ('lazy-po', 'ff', 'yannakakis'),
+                    ('lazy-prune', 'ff', 'yannakakis')],
+        'extra_args_by_config': {
+            (s, h, 'yannakakis'): ['--param', 'w1_skolem_depth=0']
+            for s, h in [('gbfs', 'add'), ('gbfs', 'ff'), ('gbfs', 'rff'),
+                         ('lazy-po', 'ff'), ('lazy-prune', 'ff')]
+        },
+    },
+    {
+        # Axioms, object creation and the Datalog heuristics together.
+        'instance': 'domains/axioms-object-creation/prob01.pddl',
+        'label': 'axioms-object-creation-01-heuristics',
+        'cost': 3,
+        'validate': False,
+        'configs': [('gbfs', 'ff', 'yannakakis'),
+                    ('gbfs', 'add', 'yannakakis'),
+                    ('astar', 'hmax', 'yannakakis')],
+    },
+    {
         # Regression test for issue #64: disjunctive preconditions are split
         # into several action schemas with the same name, and the Datalog
         # heuristics used to collapse them into a single action predicate.
@@ -406,6 +477,46 @@ AXIOM_PLAN_TESTS = [
         'configs': [('bfs', 'blind', 'full_reducer'),
                     ('bfs', 'blind', 'yannakakis'),
                     ('gbfs', 'goalcount', 'full_reducer')],
+    },
+    {
+        # Duplicate detection modulo renaming of created objects
+        # (--param sym-canonical=1): the interchangeable couriers collapse
+        # the 1145 states that plain bfs registers to 236, the plan found on
+        # canonical states is translated back and replay-validated by the
+        # planner ("Plan validation: OK"), and the optimal cost is kept.
+        'instance': 'domains/object-creation-symmetry/prob01.pddl',
+        'label': 'object-creation-symmetry-01',
+        'cost': 9,
+        'validate': False,
+        'configs': [('bfs', 'blind', 'yannakakis'),
+                    ('astar', 'blind', 'full_reducer'),
+                    ('gbfs', 'goalcount', 'yannakakis'),
+                    ('lazy', 'goalcount', 'yannakakis')],
+        'required_output': ['Plan validation: OK'],
+        'extra_args_by_config': {
+            ('bfs', 'blind', 'yannakakis'): ['--param', 'sym-canonical=1'],
+            ('astar', 'blind', 'full_reducer'): ['--param', 'sym-canonical=1'],
+            ('gbfs', 'goalcount', 'yannakakis'): ['--param', 'sym-canonical=1'],
+            ('lazy', 'goalcount', 'yannakakis'): ['--param', 'sym-canonical=1'],
+        },
+        'required_output_by_config': {
+            ('bfs', 'blind', 'yannakakis'): ['Number of registered states: 236'],
+            ('astar', 'blind', 'full_reducer'): ['Number of registered states: 236'],
+        },
+    },
+    {
+        # The same task without canonicalization: pins the plain state count
+        # so that the reduction above stays visible, and checks the replay
+        # validation on its own (--param sym-validate=1).
+        'instance': 'domains/object-creation-symmetry/prob01.pddl',
+        'label': 'object-creation-symmetry-01-plain',
+        'cost': 9,
+        'validate': False,
+        'configs': [('bfs', 'blind', 'yannakakis')],
+        'required_output': ['Plan validation: OK', 'Number of registered states: 1145'],
+        'extra_args_by_config': {
+            ('bfs', 'blind', 'yannakakis'): ['--param', 'sym-validate=1'],
+        },
     },
 ]
 

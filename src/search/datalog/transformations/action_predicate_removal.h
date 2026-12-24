@@ -4,6 +4,7 @@
 #include "../datalog.h"
 
 #include "../rules/rule_base.h"
+#include "../skolem.h"
 
 namespace  datalog {
 
@@ -21,6 +22,32 @@ void Datalog::remove_action_predicates(AnnotationGenerator &annotation_generator
             and rule->get_conditions()[0].is_pred_symbol_new();
         if (!head_is_action_predicate and !body_is_action_predicate) {
             new_rules.emplace_back(std::move(rule));
+        }
+    }
+
+    // With parameter-dependent Skolem terms (skolem.h), the grounder needs
+    // the full instantiation of a creating action when it derives an effect
+    // atom mentioning the created object. The action predicate carries
+    // exactly that, so creating schemas keep their action/effect rule pair.
+    std::unordered_set<int> kept_action_predicates;
+    if (Skolem::active() && Skolem::any_parameter_dependent()) {
+        for (auto &rule : rules) {
+            if (!rule || !rule->get_effect().is_pred_symbol_new()) continue;
+            GenericRule *generic = dynamic_cast<GenericRule *>(rule.get());
+            if (!Skolem::uses_parameters(generic->get_schema_index()))
+                continue;
+            kept_action_predicates.insert(rule->get_effect().get_predicate_index());
+        }
+        for (auto &rule : rules) {
+            if (!rule) continue;
+            bool is_kept_action = rule->get_effect().is_pred_symbol_new()
+                and kept_action_predicates.count(rule->get_effect().get_predicate_index());
+            bool is_kept_effect = rule->get_conditions().size() == 1
+                and rule->get_conditions()[0].is_pred_symbol_new()
+                and kept_action_predicates.count(rule->get_conditions()[0].get_predicate_index());
+            if (is_kept_action or is_kept_effect) {
+                new_rules.emplace_back(std::move(rule));
+            }
         }
     }
 

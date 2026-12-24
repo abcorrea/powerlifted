@@ -2,6 +2,7 @@
 
 #include "rules/generic_rule.h"
 #include "rules/product.h"
+#include "skolem.h"
 
 #include "transformations/action_predicate_removal.h"
 #include "transformations/generate_edb.h"
@@ -18,7 +19,36 @@
 using namespace datalog;
 using namespace std;
 
+/*
+ * Effect atom of a schema as a rule head. Fresh variables (object creation)
+ * do not occur in the rule body, so they are replaced by the generic Skolem
+ * constant of (schema, fresh variable); see skolem.h. Atoms without fresh
+ * variables are converted exactly as by the DatalogAtom(Atom) constructor.
+ */
+static DatalogAtom make_effect_atom(const ActionSchema &schema, const Atom &eff) {
+    bool has_fresh = false;
+    for (const Argument &a : eff.get_arguments()) {
+        if (a.is_fresh_var()) has_fresh = true;
+    }
+    if (!has_fresh) return DatalogAtom(eff);
+    vector<pair<int, int>> args;
+    for (const Argument &a : eff.get_arguments()) {
+        if (a.is_constant()) {
+            args.emplace_back(a.get_index(), OBJECT);
+        }
+        else if (a.is_fresh_var()) {
+            args.emplace_back(Skolem::placeholder(schema.get_index(), a.get_index()), OBJECT);
+        }
+        else {
+            args.emplace_back(a.get_index(), VARIABLE);
+        }
+    }
+    return DatalogAtom(Arguments(args), eff.get_predicate_symbol_idx(), false);
+}
+
 Datalog::Datalog(const Task &task, AnnotationGenerator annotation_generator) : task(task) {
+
+    Skolem::initialize(task);
 
     for (auto p : task.predicates) {
         predicate_names.push_back(p.get_name());
@@ -105,9 +135,9 @@ void Datalog::generate_action_effect_rules(const ActionSchema &schema, Annotatio
     for (const Atom &eff : schema.get_effects()) {
         if (eff.is_negated())
             continue;
-        DatalogAtom effect(eff);
+        DatalogAtom effect = make_effect_atom(schema, eff);
         std::unique_ptr<Annotation> ann = annotation_generator(-1, task);
-        rules.emplace_back(make_unique<GenericRule>(0, eff, body, std::move(ann)));
+        rules.emplace_back(make_unique<GenericRule>(0, effect, body, std::move(ann)));
     }
     const vector<bool> &nullary_predicates_in_eff = schema.get_positive_nullary_effects();
     vector<size_t> nullary_effects;
@@ -174,7 +204,7 @@ void Datalog::output_parameters(const Arguments& v) const {
     int number_params = v.size();
     for (auto arg : v) {
         if (arg.is_object()) {
-            cout << task.get_object_name(arg.get_index());
+            cout << Skolem::name(arg.get_index(), task);
         } else {
             cout << "?v" << arg.get_index();
         }

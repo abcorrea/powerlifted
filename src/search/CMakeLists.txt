@@ -39,6 +39,7 @@ set(DATALOG_SOURCES
         datalog/object.cc
         datalog/grounder/weighted_grounder.cc
         datalog/rule_matcher.cc
+        datalog/skolem.cc
         datalog/rules/rule_base.cc)
 
 set(HEURISTIC_SOURCES
@@ -70,7 +71,8 @@ set(SEARCH_ENGINE_SOURCES
 
 set(STATE_SOURCES
         states/sparse_states.cc
-        states/state.cc)
+        states/state.cc
+        symmetry/canonicalizer.cc)
 
 set(SUCCESSOR_GENERATOR_SOURCES
         successor_generators/clique_bron_kerbosch.cc

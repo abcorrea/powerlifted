@@ -1,6 +1,7 @@
 #include "weighted_grounder.h"
 
 #include "../datalog.h"
+#include "../skolem.h"
 
 #include "../rules/join.h"
 #include "../rules/product.h"
@@ -342,6 +343,18 @@ void WeightedGrounder::project(const RuleBase &rule_, const Fact &fact, std::vec
         }
     }
 
+    if (!skolem_rule.empty() && skolem_rule[rule.get_index()]) {
+        // Effect rule of a creating schema: 'fact' is the action atom, whose
+        // arguments instantiate all schema parameters. Replace the generic
+        // Skolem constants by the Skolem terms of this instantiation.
+        for (size_t i = 0; i < new_arguments.size(); ++i) {
+            int o = new_arguments[i].get_index();
+            if (Skolem::is_placeholder(o)) {
+                new_arguments.set_term_to_object(i, Skolem::intern(o, fact.get_arguments()));
+            }
+        }
+    }
+
     // Return a vector with one single fact. The single-int Achievers ctor keeps
     // the achiever body in the inline small_vector (no heap-allocated vector).
     newfacts.emplace_back(std::move(new_arguments),
@@ -550,6 +563,23 @@ void WeightedGrounder::product(
 }
 
 void WeightedGrounder::create_rule_matcher(const Datalog &lp) {
+    if (Skolem::active() && Skolem::any_parameter_dependent()) {
+        // Mark the effect rules of creating schemas (see project()).
+        for (const auto &rule : lp.get_rules()) {
+            if (rule->get_type() != PROJECT) continue;
+            if (!rule->get_conditions()[0].is_pred_symbol_new()) continue;
+            bool has_placeholder = false;
+            for (const Term &t : rule->get_effect_arguments()) {
+                if (t.is_object() && Skolem::is_placeholder(t.get_index()) &&
+                    Skolem::uses_parameters(Skolem::schema_of(t.get_index())))
+                    has_placeholder = true;
+            }
+            if (!has_placeholder) continue;
+            if (skolem_rule.size() <= size_t(rule->get_index()))
+                skolem_rule.resize(lp.get_rules().size(), 0);
+            skolem_rule[rule->get_index()] = 1;
+        }
+    }
     // Loop over rule conditions
     for (const auto &rule : lp.get_rules()) {
         int cont = 0;

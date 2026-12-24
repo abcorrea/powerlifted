@@ -9,6 +9,7 @@
 #include "search_engines/search_factory.h"
 #include "successor_generators/successor_generator.h"
 #include "successor_generators/successor_generator_factory.h"
+#include "symmetry/canonicalizer.h"
 #include "utils/system.h"
 
 #include <iostream>
@@ -52,7 +53,8 @@ int main(int argc, char *argv[])
     if (task.has_object_creation()) {
         bool unsupported_features = false;
         std::set<std::string> OBJ_CREATION_SEARCH = {
-            "astar", "bfs", "bfws1", "bfws2", "iw1", "iw2", "gbfs", "lazy"};
+            "astar", "bfs", "bfws1", "bfws2", "iw1", "iw2", "gbfs", "lazy",
+            "lazy-po", "lazy-prune"};
         std::string search_engine = opt.get_search_engine();
         if (!OBJ_CREATION_SEARCH.count(search_engine)) {
             std::cerr << "ERROR: Search algorithm " << search_engine
@@ -63,7 +65,8 @@ int main(int argc, char *argv[])
             }
             unsupported_features = true;
         }
-        std::set<std::string> OBJ_CREATION_EVALUATOR = {"blind", "goalcount"};
+        std::set<std::string> OBJ_CREATION_EVALUATOR = {
+            "blind", "goalcount", "add", "ff", "hmax", "rff"};
         std::string evaluator = opt.get_evaluator();
         if (!OBJ_CREATION_EVALUATOR.count(evaluator)) {
             std::cerr << "ERROR: Evaluator/heuristic " << evaluator
@@ -115,6 +118,7 @@ int main(int argc, char *argv[])
         auto exitcode = search->search(task, *sgen, *heuristic);
         search->print_statistics();
         heuristic->print_statistics();
+        symmetry::print_statistics();
         utils::report_exit_code_reentrant(exitcode);
         return static_cast<int>(exitcode);
     }
