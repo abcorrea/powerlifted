@@ -9,6 +9,7 @@
 #include "dual_queue_bfws.h"
 #include "greedy_best_first_search.h"
 #include "lazy_search.h"
+#include "portfolio_search.h"
 #include "search.h"
 
 #include "../states/sparse_states.h"
@@ -72,6 +73,9 @@ SearchBase *SearchFactory::create(const Options &opt, const std::string &method)
              utils::iequals(method, "ocd-gbfs-stall") ||
              utils::iequals(method, "ocd-gbfs-empty")) {
         return new CreationAwareSearch<SparsePackedState>(method);
+    }
+    else if (utils::iequals(method, "p1-portfolio")) {
+        return new PortfolioSearch(opt);
     }
     else if (utils::iequals(method, "lazy")) {
         return new LazySearch<SparsePackedState>(true, false);

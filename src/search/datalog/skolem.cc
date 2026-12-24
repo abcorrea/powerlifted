@@ -12,6 +12,7 @@ bool Skolem::initialized = false;
 int Skolem::max_depth = 0;
 int Skolem::num_placeholders = 0;
 vector<char> Skolem::schema_uses_parameters;
+std::vector<std::vector<char>> Skolem::irrelevant_parameter;
 bool Skolem::any_uses_parameters = false;
 vector<Skolem::Constant> Skolem::constants;
 unordered_map<long long, int> Skolem::placeholder_of;
@@ -63,6 +64,24 @@ void Skolem::initialize(const Task &task) {
             ++num_dependent;
         }
     }
+    if (any_uses_parameters && Options::param_bool("p2-skolem-mask")) {
+        irrelevant_parameter.resize(task.get_action_schemas().size());
+        for (const ActionSchema &schema : task.get_action_schemas()) {
+            vector<char> irrelevant(schema.get_parameters().size(), 1);
+            for (const Atom &p : schema.get_precondition()) {
+                if (!p.is_negated() && p.get_arguments().size() == 1 &&
+                    task.predicates[p.get_predicate_symbol_idx()].isStaticPredicate())
+                    continue;
+                for (const Argument &a : p.get_arguments())
+                    if (!a.is_constant()) irrelevant[a.get_index()] = 0;
+            }
+            for (const Atom &e : schema.get_effects())
+                for (const Argument &a : e.get_arguments())
+                    if (!a.is_constant() && a.get_index() < int(irrelevant.size()))
+                        irrelevant[a.get_index()] = 0;
+            irrelevant_parameter[schema.get_index()] = irrelevant;
+        }
+    }
     if (num_placeholders > 0) {
         cout << "Object creation in the delete relaxation: " << num_placeholders
              << " generic Skolem constants, Skolem term depth " << max_depth
@@ -87,7 +106,7 @@ string Skolem::name(int object, const Task &task) {
         s += "[";
         for (size_t i = 0; i < c.arguments.size(); ++i) {
             if (i) s += ",";
-            s += name(c.arguments[i], task);
+            s += c.arguments[i] < 0 ? "_" : name(c.arguments[i], task);
         }
         s += "]";
     }
@@ -101,7 +120,7 @@ int Skolem::resolve(int object, const LiftedOperatorId &op) {
         const vector<int> &inst = op.get_instantiation();
         if (inst.size() != c.arguments.size()) return -1;
         for (size_t i = 0; i < inst.size(); ++i) {
-            if (inst[i] != c.arguments[i]) return -1;
+            if (c.arguments[i] >= 0 && inst[i] != c.arguments[i]) return -1;
         }
     }
     return op.get_fresh_var_instantiation(c.fresh_var);

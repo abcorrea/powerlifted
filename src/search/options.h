@@ -230,6 +230,15 @@ public:
 
     unsigned get_seed() const { return seed; }
 
+    // For engines that run other engines (portfolios).
+    void set_evaluator(const std::string &name) { evaluator = name; }
+    void set_search_engine(const std::string &name) { search_engine = name; }
+    static void set_param(const std::string &key, const std::string &value)
+    {
+        param_registry()[key] = value;
+    }
+    static void erase_param(const std::string &key) { param_registry().erase(key); }
+
     static bool has_param(const std::string &key) { return param_registry().count(key) > 0; }
 
     static std::string param(const std::string &key, const std::string &default_value = "")

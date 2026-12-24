@@ -112,6 +112,61 @@ SPECIAL_PLAN_TESTS = [
         },
     },
     {
+        # BFWS engines with a relevant-atom counter / preferred operators on
+        # a task with object creation: Skolem positions of the useful atoms
+        # are matched by created objects, and the novelty is the
+        # created-object abstraction (nov-oc). Every plan is replayed.
+        'instance': 'domains/object-creation-heuristics/prob01.pddl',
+        'label': 'object-creation-p1-bfws-engines',
+        'cost': None,
+        'validate': False,
+        'required_output': ['Solution found.', 'Plan validation: OK'],
+        'configs': [('bfws1-rx', 'goalcount', 'yannakakis'),
+                    ('bfws2-rx', 'goalcount', 'yannakakis'),
+                    ('dq-bfws1-rx', 'ff', 'yannakakis'),
+                    ('dq-bfws2-rx', 'ff', 'yannakakis'),
+                    ('alt-bfws1', 'ff', 'yannakakis'),
+                    ('alt-bfws2', 'add', 'yannakakis'),
+                    ('p1-portfolio', 'ff', 'yannakakis')],
+        'extra_args_by_config': {
+            (s, h, 'yannakakis'): ['--param', 'nov-oc=skip', '--param', 'nov-oc-tiebreak=sig',
+                                   '--param', 'nov-oc-sig-atoms=single',
+                                   '--param', 'sym-validate=1']
+            for s, h in [('bfws1-rx', 'goalcount'), ('bfws2-rx', 'goalcount'),
+                         ('dq-bfws1-rx', 'ff'), ('dq-bfws2-rx', 'ff'),
+                         ('alt-bfws1', 'ff'), ('alt-bfws2', 'add'), ('p1-portfolio', 'ff')]
+        },
+    },
+    {
+        # BFWS with a delete-relaxation heuristic in the open-list key and
+        # the novelty partition, preferred operators in a second queue.
+        'instance': 'domains/object-creation-heuristics/prob01.pddl',
+        'label': 'object-creation-p1-bfws-heuristic-key',
+        'cost': None,
+        'validate': False,
+        'required_output': ['BFWS with heuristic ff: key=w,p,h,g partition=gc+h',
+                            'Solution found.', 'Plan validation: OK'],
+        'configs': [('bfws2', 'ff', 'yannakakis')],
+        'extra_args_by_config': {
+            ('bfws2', 'ff', 'yannakakis'): [
+                '--param', 'nov-oc=skip', '--param', 'nov-oc-tiebreak=sig',
+                '--param', 'p1-key=w,p,h,g', '--param', 'p1-part=gc+h', '--param', 'p1-dq=1',
+                '--param', 'sym-validate=1'],
+        },
+    },
+    {
+        # The same key options on a task without object creation.
+        'instance': 'domains/gripper/prob01.pddl',
+        'label': 'gripper-p1-bfws-heuristic-key',
+        'cost': None,
+        'validate': False,
+        'required_output': ['BFWS with heuristic ff: key=w,h,g', 'Solution found.'],
+        'configs': [('bfws1', 'ff', 'yannakakis')],
+        'extra_args_by_config': {
+            ('bfws1', 'ff', 'yannakakis'): ['--param', 'p1-key=w,h,g', '--param', 'p1-h-eval=eager'],
+        },
+    },
+    {
         # Axioms, object creation and the Datalog heuristics together.
         'instance': 'domains/axioms-object-creation/prob01.pddl',
         'label': 'axioms-object-creation-01-heuristics',
@@ -665,6 +720,33 @@ AXIOM_PLAN_TESTS = [
             ('bfws1', 'goalcount', 'join'):
                 ['--param', 'sym-validate=1', '--param', 'nov-oc=class',
                  '--param', 'nov-oc-class=schema'],
+        },
+    },
+    {
+        # P2 options for the delete relaxation with object creation: Datalog
+        # fixes (repeated head variables, constants before variables),
+        # creation penalty, creation-aware lazy search and bounded Skolem
+        # terms. Without p2-constfix the relaxation wrongly reports this
+        # task as unsolvable. The exact initial value (penalty 100 + three
+        # unit-cost actions) pins the relaxed plan down.
+        'instance': 'domains/object-creation-p2/prob01.pddl',
+        'label': 'object-creation-p2-01',
+        'cost': 3,
+        'validate': False,
+        'configs': [('lazy-po', 'ff', 'yannakakis'),
+                    ('lazy-po', 'ff', 'full_reducer'),
+                    ('lazy', 'ff', 'join')],
+        'required_output': ['Initial heuristic value 103'],
+        'extra_args_by_config': {
+            ('lazy-po', 'ff', 'yannakakis'):
+                ['--param', 'p2-constfix=1', '--param', 'p2-create-penalty=100',
+                 '--param', 'p2-eager-create=1', '--param', 'p2-defer-create=1'],
+            ('lazy-po', 'ff', 'full_reducer'):
+                ['--param', 'p2-constfix=1', '--param', 'p2-create-penalty=100',
+                 '--param', 'w1_skolem_scope=all', '--param', 'p2-skolem-width=1',
+                 '--param', 'p2-skolem-mask=1'],
+            ('lazy', 'ff', 'join'):
+                ['--param', 'p2-constfix=1', '--param', 'p2-create-penalty=100'],
         },
     },
 ]

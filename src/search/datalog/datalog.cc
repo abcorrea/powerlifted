@@ -1,3 +1,4 @@
+#include "../options.h"
 #include "datalog.h"
 
 #include "rules/generic_rule.h"
@@ -127,7 +128,14 @@ void Datalog::generate_action_rule(const ActionSchema &schema,
     // (e.g., logistics). This was already done in the previous implementation.
     std::reverse(body.begin(), body.end());
     std::unique_ptr<Annotation> ann = annotation_generator(schema.get_index(), task);
-    rules.emplace_back(make_unique<GenericRule>(schema.get_cost(), eff, std::move(body), std::move(ann), schema.get_index()));
+    // --param p2-create-penalty=K: creating an object costs K more in the
+    // relaxation, so the cheapest-first exploration exhausts the facts that
+    // are reachable without (further) creation before it touches any Skolem
+    // constant, and relaxed plans create only what they cannot avoid.
+    static const int create_penalty = Options::param_int("p2-create-penalty", 0);
+    const int weight = schema.get_cost() +
+                       (schema.get_fresh_variables().empty() ? 0 : create_penalty);
+    rules.emplace_back(make_unique<GenericRule>(weight, eff, std::move(body), std::move(ann), schema.get_index()));
 }
 
 void Datalog::generate_action_effect_rules(const ActionSchema &schema, AnnotationGenerator &annotation_generator) {
