@@ -8,6 +8,7 @@
 #include "../rules/join.h"
 #include "../rules/product.h"
 #include "../rules/project.h"
+#include "../skolem.h"
 
 #include <set>
 #include <unordered_map>
@@ -28,6 +29,7 @@ bool Datalog::remove_duplicate_rules() {
             ++num_defining_rules[rule->get_effect().get_predicate_index()];
     }
 
+    const bool keep_annotated = Skolem::active() && Skolem::any_parameter_dependent();
     std::vector<size_t> to_be_deleted;
     std::vector<bool> will_be_deleted(rules.size(), false);
     for (size_t i = 0; i < rules.size(); i++) {
@@ -41,6 +43,10 @@ bool Datalog::remove_duplicate_rules() {
             if (!rules[j]->get_effect().is_pred_symbol_new() or will_be_deleted[j])
                 continue;
             if (!rules[i]->is_equivalent(*rules[j]))
+                continue;
+            // Kept action rules of creating schemas (see skolem.h) carry
+            // their schema's annotation; never merge two of them.
+            if (keep_annotated && (rules[i]->has_annotation() || rules[j]->has_annotation()))
                 continue;
             int predicate_j = rules[j]->get_effect().get_predicate_index();
             if (predicate_j == predicate_i) {

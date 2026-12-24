@@ -39,6 +39,7 @@ set(DATALOG_SOURCES
         datalog/object.cc
         datalog/grounder/weighted_grounder.cc
         datalog/rule_matcher.cc
+        datalog/skolem.cc
         datalog/rules/rule_base.cc)
 
 set(HEURISTIC_SOURCES

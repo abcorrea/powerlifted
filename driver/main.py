@@ -76,6 +76,8 @@ def set_extra_options(options):
         CPP_EXTRA_OPTIONS.append('--full-novelty-check')
     if options.novelty_early_stop:
         CPP_EXTRA_OPTIONS += ['--novelty-early-stop', str(1)]
+    for key_value in getattr(options, 'param', None) or []:
+        CPP_EXTRA_OPTIONS += ['--param', key_value]
 
 
     # Checks if unit-cost flag is true

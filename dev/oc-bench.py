@@ -5,6 +5,7 @@ Usage:
   dev/oc-bench.py --benchmarks PATH_TO/object-creation-benchmarks \
       --config NAME:SEARCH:EVALUATOR[:EXTRA ARGS] [--config ...] \
       [--time 60] [--memory 3500] [--jobs N] [--domains a,b] [--out results.json]
+      [--validate]
 
 Each config is "name:search:evaluator" optionally followed by ":" and extra
 command-line arguments (space separated) passed to powerlifted.py. The
@@ -96,8 +97,17 @@ def run_one(args, workdir, config, inst):
     sym = dict(re.findall(r"Symmetry: ([^:\n]+): ([\d.e+-]+)", out))
     if sym:
         res["symmetry"] = sym
+    res["h0_time"] = grab(r"Time to evaluate initial state: ([\d.e+-]+)s", out)
+    res["evaluations"] = grab(r"Evaluations: (\d+)", out, int)
     if not res["solved"]:
         res["tail"] = out[-300:]
+    if args.validate and res["solved"]:
+        # Replay the plan with the independent checker (dev/oc-validate.py).
+        v = subprocess.run([sys.executable, os.path.join(REPO, "dev", "oc-validate.py"),
+                            lifted, plan], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        res["valid"] = v.returncode == 0
+        if not res["valid"]:
+            sys.stderr.write("INVALID PLAN: %s %s %s\n" % (cname, dom, name))
     if os.path.exists(plan):
         os.remove(plan)
     # Stream one line per finished run so partial results survive a kill.
@@ -123,6 +133,8 @@ def main():
     p.add_argument("--generator", default="yannakakis")
     p.add_argument("--out", default=None)
     p.add_argument("--workdir", default=None)
+    p.add_argument("--validate", action="store_true",
+                   help="replay every plan with dev/oc-validate.py")
     args = p.parse_args()
 
     configs = []

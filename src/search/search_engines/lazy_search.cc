@@ -4,6 +4,7 @@
 #include "utils.h"
 
 #include "../action.h"
+#include "../datalog/skolem.h"
 #include "../task.h"
 
 #include "../heuristics/heuristic.h"
@@ -95,6 +96,11 @@ utils::ExitCode LazySearch<PackedStateT>::search(const Task &task,
             auto &child_node =
                 space.insert_or_get_previous_node(packer.pack(s), op_id, node.state_id);
             bool is_preferred = is_useful_operator(task, s, heuristic.get_useful_atoms());
+            if (!is_preferred && datalog::Skolem::active()) {
+                // Useful atoms over objects that the relaxed plan creates.
+                is_preferred = datalog::Skolem::achieves_useful_atom(
+                    task, s, op_id, heuristic.get_useful_atoms());
+            }
             if (child_node.status==SearchNode::Status::NEW) {
                 // Inserted for the first time in the map
                 child_node.open(dist, h);
