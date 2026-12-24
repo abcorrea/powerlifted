@@ -5,6 +5,7 @@
 #include "astar_search.h"
 #include "best_first_width_search.h"
 #include "breadth_first_search.h"
+#include "creation_aware_search.h"
 #include "dual_queue_bfws.h"
 #include "greedy_best_first_search.h"
 #include "lazy_search.h"
@@ -63,6 +64,13 @@ SearchBase *SearchFactory::create(const Options &opt, const std::string &method)
     }
     else if (utils::iequals(method, "gbfs")) {
         return new GreedyBestFirstSearch<SparsePackedState>();
+    }
+    else if (utils::iequals(method, "oc-gbfs") || utils::iequals(method, "ocb-gbfs") ||
+             utils::iequals(method, "ocb-gbfs-budget") || utils::iequals(method, "oct-gbfs") ||
+             utils::iequals(method, "ocw-gbfs") || utils::iequals(method, "ocs-gbfs") ||
+             utils::iequals(method, "ocs-gbfs-bias") || utils::iequals(method, "ocd-gbfs") ||
+             utils::iequals(method, "ocd-gbfs-stall")) {
+        return new CreationAwareSearch<SparsePackedState>(method);
     }
     else if (utils::iequals(method, "lazy")) {
         return new LazySearch<SparsePackedState>(true, false);
