@@ -48,11 +48,23 @@ typename CreationAwareSearch<PackedStateT>::Entry CreationAwareSearch<PackedStat
     int n = strata.size();
     int chosen = -1;
     if (mode == Strata::ALT) {
-        for (int i = 1; i <= n; ++i) {
-            int s = (last + i) % n;
+        // Round-robin. Strata that appear during a round are served from
+        // the next round on; otherwise every expansion of the newest
+        // stratum would create the stratum that is served next, and the
+        // round would never wrap around.
+        for (int s = last + 1; s < round_limit; ++s) {
             if (sizes[s] > 0) {
                 chosen = s;
                 break;
+            }
+        }
+        if (chosen == -1) {
+            round_limit = n;
+            for (int s = 0; s < n; ++s) {
+                if (sizes[s] > 0) {
+                    chosen = s;
+                    break;
+                }
             }
         }
     }

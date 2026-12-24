@@ -65,6 +65,16 @@ correctness regressions quickly before running larger experiments elsewhere.
    plan on the translator output instead (`dev/oc-bench.py --validate`
    does this for every plan of a benchmark run).
 
+8. Creation-aware search engines and redundant-creation pruning.
+   `object-creation-search/` is a small delivery task where trucks are
+   bought. It checks that every preset of the creation-aware engine
+   (`oc-gbfs`, `ocb-gbfs`, `oct-gbfs`, `ocw-gbfs`, `ocs-gbfs`, `ocd-gbfs`,
+   ...; see `src/search/search_engines/creation_aware_search.h`) finds a
+   plan, that the anytime mode (`--param oc_anytime=1`) converges to the
+   optimal cost, and that redundant-creation pruning
+   (`--param oc_prune_fresh=1`, `fresh_object_pruning.h`) preserves the
+   optimal cost of `bfs` and `astar`.
+
 The local suite does not try to be exhaustive. The tests are also quite superficial,
 and full experiments should be always used.
 

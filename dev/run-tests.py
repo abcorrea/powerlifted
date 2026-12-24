@@ -478,6 +478,71 @@ AXIOM_PLAN_TESTS = [
                     ('bfs', 'blind', 'yannakakis'),
                     ('gbfs', 'goalcount', 'full_reducer')],
     },
+    {
+        # Creation-aware search engines (creation_aware_search.h): every
+        # preset must find a plan; the engine replays each plan from the
+        # initial state before reporting it ('Objects created by the plan').
+        'instance': 'domains/object-creation-search/prob01.pddl',
+        'label': 'object-creation-search-presets',
+        'cost': None,
+        'validate': False,
+        'required_output': ['Creation-aware search: key=', 'Objects created by the plan',
+                            'Solution found.'],
+        'configs': [(s, 'goalcount', 'yannakakis') for s in
+                    ['oc-gbfs', 'ocb-gbfs', 'ocb-gbfs-budget', 'oct-gbfs', 'ocw-gbfs',
+                     'ocs-gbfs', 'ocs-gbfs-bias', 'ocd-gbfs', 'ocd-gbfs-stall',
+                     'ocd-gbfs-empty']],
+    },
+    {
+        # Anytime mode runs until the cost bound empties the open list, so
+        # the last plan is optimal (13, one truck), also with deferred
+        # creation, a creation bound and redundant-creation pruning.
+        'instance': 'domains/object-creation-search/prob01.pddl',
+        'label': 'object-creation-search-anytime',
+        'cost': 13,
+        'validate': False,
+        'required_output': ['Search space exhausted under the cost bound',
+                            'Objects created by the plan: 1'],
+        'configs': [('oc-gbfs', 'goalcount', 'yannakakis'),
+                    ('ocb-gbfs', 'goalcount', 'yannakakis'),
+                    ('ocd-gbfs', 'goalcount', 'full_reducer'),
+                    ('ocd-gbfs-empty', 'blind', 'yannakakis'),
+                    ('ocs-gbfs-bias', 'goalcount', 'join')],
+        'extra_args_by_config': {
+            ('oc-gbfs', 'goalcount', 'yannakakis'): ['--param', 'oc_anytime=1'],
+            ('ocb-gbfs', 'goalcount', 'yannakakis'): ['--param', 'oc_anytime=1'],
+            ('ocd-gbfs', 'goalcount', 'full_reducer'): ['--param', 'oc_anytime=1'],
+            ('ocd-gbfs-empty', 'blind', 'yannakakis'): ['--param', 'oc_anytime=1',
+                                                        '--param', 'oc_prune_fresh=1'],
+            ('ocs-gbfs-bias', 'goalcount', 'join'): ['--param', 'oc_anytime=1',
+                                                     '--param', 'oc_prune_fresh=1'],
+        },
+    },
+    {
+        # Redundant-creation pruning (fresh_object_pruning.h) preserves the
+        # optimal cost and works with the existing engines.
+        'instance': 'domains/object-creation-search/prob01.pddl',
+        'label': 'object-creation-search-pruning',
+        'cost': 13,
+        'validate': False,
+        'required_output': ['Fresh-object pruning: schema buy-truck: rule G '
+                            '(exact fresh twins, threshold 1)'],
+        'configs': [('bfs', 'blind', 'yannakakis'),
+                    ('bfs', 'blind', 'full_reducer'),
+                    ('astar', 'blind', 'join')],
+        'extra_args_by_config': {
+            (s, 'blind', g): ['--param', 'oc_prune_fresh=1']
+            for s, g in [('bfs', 'yannakakis'), ('bfs', 'full_reducer'), ('astar', 'join')]
+        },
+    },
+    {
+        # Same task without pruning: the reference optimal cost.
+        'instance': 'domains/object-creation-search/prob01.pddl',
+        'label': 'object-creation-search-reference',
+        'cost': 13,
+        'validate': False,
+        'configs': [('bfs', 'blind', 'yannakakis')],
+    },
 ]
 
 # The IPC derived-predicate domains that fall inside the supported fragment

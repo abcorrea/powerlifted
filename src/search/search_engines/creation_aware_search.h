@@ -118,6 +118,7 @@ private:
         std::vector<long long> sizes;
         long long total = 0;
         int last = -1;
+        int round_limit = 0;
         Strata mode = Strata::NONE;
         double base = 2.0;
 
