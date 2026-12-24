@@ -52,7 +52,7 @@ Expansions, plain -> sym (60s run):
 Registered states, bfs, both solved: logistics p02 72837 -> 3509, p01 133 -> 49; comm-ring neg-prod-cancellation 1256050 -> 599317; cluster p01 93 -> 51; settlers p02/p05/p07 unchanged. Counts at goal time (state spaces are infinite).
 
 ## Overhead
-About 0.6-0.8 microseconds per packed state, 8-9% of search time over solved sym runs; a visible slowdown only where there is no reduction (e.g. settlers p07 bfs 12.6s -> 22.2s, measured under full load).
+About 0.6-0.8 microseconds per packed state, 8-9% of search time over solved sym runs; a visible slowdown only where there is no reduction (e.g. settlers p07 bfs 12.6s -> 22.2s, under full load).
 
 ## Ties and dead objects
 - Ties after refinement are common (about 20% of states overall, 60% in logistics: idle twin trucks) but were always between automorphic objects: with `sym-trace=1 sym-leaves=50`, no run in sym-check saw two leaves with different canonical forms. Greedy IR is exact in practice here; even `sym-ir=0` gives the same counts on my test domain.
