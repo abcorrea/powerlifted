@@ -14,7 +14,7 @@ correctness regressions quickly before running larger experiments elsewhere.
 
 ## Local Test Coverage
 
-`run-tests.py` currently covers four kinds of checks:
+`run-tests.py` currently covers these kinds of checks:
 
 1. Core plan regression tests.
    These run `bfs` and `gbfs` with the `blind` heuristic on a small set of
@@ -44,14 +44,26 @@ correctness regressions quickly before running larger experiments elsewhere.
    costs cross-checked against Fast Downward, and the psr domains are
    checked for clean rejection. `axioms-object-creation/` combines both
    features: the recursive derived predicate must be computed through
-   freshly created objects (blind search and goalcount only, since the
-   Datalog heuristics do not support object creation).
+   freshly created objects (blind search, goalcount and the Datalog
+   heuristics).
 6. Negated-precondition and quantified-precondition tests.
    `negated-preconditions/` covers negated fluent/static preconditions and
    negated goals; `forall-preconditions/` covers universally and
    existentially quantified action preconditions (including plan printing
    of actions with non-external parameters); `inequality/` is a regression
    test for (in)equality filters on single-table join programs.
+
+7. Delete-relaxation heuristics with object creation.
+   `object-creation-heuristics/` is a small courier-hiring task whose
+   relaxed plans must use an object that does not exist yet. It checks
+   that A* with h^max returns the optimal cost (the Skolem abstraction
+   keeps h^max admissible), pins the initial h^max value with
+   parameter-dependent Skolem terms (the default) and with one Skolem
+   constant per creating schema (`--param w1_skolem_depth=0`), and runs `add`, `ff`, `hmax`, `rff` with
+   `gbfs`, `lazy`, `lazy-po` and `lazy-prune`. VAL cannot read plans with
+   created objects; `dev/oc-validate.py TASK.lifted PLAN` replays such a
+   plan on the translator output instead (`dev/oc-bench.py --validate`
+   does this for every plan of a benchmark run).
 
 The local suite does not try to be exhaustive. The tests are also quite superficial,
 and full experiments should be always used.

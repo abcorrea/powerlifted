@@ -54,9 +54,10 @@ int main(int argc, char *argv[])
         bool unsupported_features = false;
         std::set<std::string> OBJ_CREATION_SEARCH = {
             "astar", "bfs", "bfws1", "bfws2", "iw1", "iw2", "gbfs", "lazy",
+            "lazy-po", "lazy-prune",
             // Creation-aware engines (search_engines/creation_aware_search.h).
             "oc-gbfs", "ocb-gbfs", "ocb-gbfs-budget", "oct-gbfs", "ocw-gbfs",
-            "ocs-gbfs", "ocs-gbfs-bias", "ocd-gbfs", "ocd-gbfs-stall"};
+            "ocs-gbfs", "ocs-gbfs-bias", "ocd-gbfs", "ocd-gbfs-stall", "ocd-gbfs-empty"};
         std::string search_engine = opt.get_search_engine();
         if (!OBJ_CREATION_SEARCH.count(search_engine)) {
             std::cerr << "ERROR: Search algorithm " << search_engine
@@ -67,7 +68,8 @@ int main(int argc, char *argv[])
             }
             unsupported_features = true;
         }
-        std::set<std::string> OBJ_CREATION_EVALUATOR = {"blind", "goalcount"};
+        std::set<std::string> OBJ_CREATION_EVALUATOR = {
+            "blind", "goalcount", "add", "ff", "hmax", "rff"};
         std::string evaluator = opt.get_evaluator();
         if (!OBJ_CREATION_EVALUATOR.count(evaluator)) {
             std::cerr << "ERROR: Evaluator/heuristic " << evaluator

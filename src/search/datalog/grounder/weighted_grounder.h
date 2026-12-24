@@ -90,6 +90,11 @@ class WeightedGrounder : public Grounder {
     // path in the grounder). Same small-buffer-optimized type as JoinHashKey.
     utils::small_vector<int, 2> join_key_buffer;
 
+    // Non-empty only with parameter-dependent Skolem terms (skolem.h):
+    // skolem_rule[i] is set iff rule i is an effect rule of an object-creating
+    // schema whose head mentions the created object.
+    std::vector<char> skolem_rule;
+
     int queue_pushes;
     int atoms_produced;
     // Sums over all ground() calls of the search. Unlike the per-call

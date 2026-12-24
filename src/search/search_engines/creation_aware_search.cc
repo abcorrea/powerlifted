@@ -110,6 +110,9 @@ CreationAwareSearch<PackedStateT>::CreationAwareSearch(const std::string &preset
     else if (utils::iequals(preset, "ocd-gbfs-stall")) {
         defer_name = "stall";
     }
+    else if (utils::iequals(preset, "ocd-gbfs-empty")) {
+        defer_name = "empty";
+    }
 
     key = Options::param("oc_key", key);
     if (key == "hg") key_type = KeyType::HG;

@@ -80,6 +80,7 @@
     ocs-gbfs-bias    oc_strata=bias
     ocd-gbfs         oc_defer=local
     ocd-gbfs-stall   oc_defer=stall
+    ocd-gbfs-empty   oc_defer=empty
 
   All engines use the heuristic only through Heuristic::compute_heuristic.
   Redundant-creation pruning (--param oc_prune_fresh=1) is implemented in

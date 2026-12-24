@@ -21,7 +21,19 @@ SEARCH_CHOICES = ["astar",
                   "iw2gc",
                   "lazy",
                   "lazy-po",
-                  "lazy-prune"]
+                  "lazy-prune",
+                  # Creation-aware engines (object creation), see
+                  # src/search/search_engines/creation_aware_search.h
+                  "oc-gbfs",
+                  "ocb-gbfs",
+                  "ocb-gbfs-budget",
+                  "oct-gbfs",
+                  "ocw-gbfs",
+                  "ocs-gbfs",
+                  "ocs-gbfs-bias",
+                  "ocd-gbfs",
+                  "ocd-gbfs-stall",
+                  "ocd-gbfs-empty"]
 
 EVALUATOR_CHOICES = ["blind",
                      "goalcount",
@@ -95,6 +107,8 @@ def parse_options():
                         dest="full_novelty_check",
                         action="store_true",
                         help="use full-state novelty checking instead of the default lazy effects-only check")
+    parser.add_argument("--param", action="append", default=[], metavar="KEY=VALUE",
+                        help="experimental setting passed on to the search component (repeatable)")
     parser.add_argument("--novelty-early-stop", action="store_true",
                         help="flag if the novelty evaluation of a state should stop as soon as the w-value is defined")
     parser.add_argument("--unit-cost", action="store_true",

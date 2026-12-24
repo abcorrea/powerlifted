@@ -69,7 +69,8 @@ SearchBase *SearchFactory::create(const Options &opt, const std::string &method)
              utils::iequals(method, "ocb-gbfs-budget") || utils::iequals(method, "oct-gbfs") ||
              utils::iequals(method, "ocw-gbfs") || utils::iequals(method, "ocs-gbfs") ||
              utils::iequals(method, "ocs-gbfs-bias") || utils::iequals(method, "ocd-gbfs") ||
-             utils::iequals(method, "ocd-gbfs-stall")) {
+             utils::iequals(method, "ocd-gbfs-stall") ||
+             utils::iequals(method, "ocd-gbfs-empty")) {
         return new CreationAwareSearch<SparsePackedState>(method);
     }
     else if (utils::iequals(method, "lazy")) {

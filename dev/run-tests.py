@@ -51,6 +51,77 @@ SPECIAL_PLAN_TESTS = [
         'configs': [('bfs', 'blind', 'full_reducer')],
     },
     {
+        # Delete-relaxation heuristics with object creation: the relaxed plan
+        # must hire a courier that does not exist yet. By default the
+        # Skolem term of a created object depends on the creating action's
+        # parameters (one courier constant per depot). h^max stays
+        # admissible, so A* must return the optimal cost (13, same as
+        # bfs/blind). VAL cannot parse plans with created objects (use
+        # dev/oc-validate.py on the .lifted file).
+        'instance': 'domains/object-creation-heuristics/prob01.pddl',
+        'label': 'object-creation-heuristics-astar',
+        'cost': 13,
+        'validate': False,
+        'required_output': ['Object creation in the delete relaxation: 1 generic Skolem '
+                            'constants, Skolem term depth 1',
+                            'Initial heuristic value 8'],
+        'configs': [('astar', 'hmax', 'yannakakis'),
+                    ('astar', 'hmax', 'full_reducer')],
+    },
+    {
+        # Same with a single Skolem constant per creating schema.
+        'instance': 'domains/object-creation-heuristics/prob01.pddl',
+        'label': 'object-creation-heuristics-astar-depth0',
+        'cost': 13,
+        'validate': False,
+        'required_output': ['Skolem term depth 0', 'Initial heuristic value 6'],
+        'configs': [('astar', 'hmax', 'yannakakis')],
+        'extra_args_by_config': {
+            ('astar', 'hmax', 'yannakakis'): ['--param', 'w1_skolem_depth=0'],
+        },
+    },
+    {
+        'instance': 'domains/object-creation-heuristics/prob01.pddl',
+        'label': 'object-creation-heuristics-satisficing',
+        'cost': None,
+        'validate': False,
+        'required_output': ['Object creation in the delete relaxation', 'Solution found.'],
+        'configs': [('gbfs', 'add', 'yannakakis'),
+                    ('gbfs', 'ff', 'yannakakis'),
+                    ('gbfs', 'hmax', 'yannakakis'),
+                    ('gbfs', 'rff', 'yannakakis'),
+                    ('lazy', 'ff', 'yannakakis'),
+                    ('lazy-po', 'ff', 'yannakakis'),
+                    ('lazy-prune', 'ff', 'yannakakis')],
+    },
+    {
+        'instance': 'domains/object-creation-heuristics/prob01.pddl',
+        'label': 'object-creation-heuristics-satisficing-depth0',
+        'cost': None,
+        'validate': False,
+        'required_output': ['Skolem term depth 0', 'Solution found.'],
+        'configs': [('gbfs', 'add', 'yannakakis'),
+                    ('gbfs', 'ff', 'yannakakis'),
+                    ('gbfs', 'rff', 'yannakakis'),
+                    ('lazy-po', 'ff', 'yannakakis'),
+                    ('lazy-prune', 'ff', 'yannakakis')],
+        'extra_args_by_config': {
+            (s, h, 'yannakakis'): ['--param', 'w1_skolem_depth=0']
+            for s, h in [('gbfs', 'add'), ('gbfs', 'ff'), ('gbfs', 'rff'),
+                         ('lazy-po', 'ff'), ('lazy-prune', 'ff')]
+        },
+    },
+    {
+        # Axioms, object creation and the Datalog heuristics together.
+        'instance': 'domains/axioms-object-creation/prob01.pddl',
+        'label': 'axioms-object-creation-01-heuristics',
+        'cost': 3,
+        'validate': False,
+        'configs': [('gbfs', 'ff', 'yannakakis'),
+                    ('gbfs', 'add', 'yannakakis'),
+                    ('astar', 'hmax', 'yannakakis')],
+    },
+    {
         # Regression test for issue #64: disjunctive preconditions are split
         # into several action schemas with the same name, and the Datalog
         # heuristics used to collapse them into a single action predicate.
