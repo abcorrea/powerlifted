@@ -1,6 +1,6 @@
 # P1 report: delete-relaxation heuristics + created-object novelty in the BFWS family
 
-`dev/oc-bench.py --validate`, yannakakis, 4 jobs / 4 cores. `N` = `--param nov-oc=skip --param nov-oc-tiebreak=sig --param nov-oc-sig-atoms=single`. All 3675 runs: 0 crashes, 0 memory-outs, 0 invalid plans (every unsolved run is a timeout). `dev/run-tests.py`: 77 pass, the other 134 fail only on "plan was not validated" (no VAL here), as before.
+`oc-bench.py --validate`, yannakakis, 4 jobs. `N` = `--param nov-oc=skip --param nov-oc-tiebreak=sig --param nov-oc-sig-atoms=single`. All 3675 runs: 0 crashes, 0 memory-outs, 0 invalid plans (every unsolved run is a timeout). `dev/run-tests.py`: 77 pass; the other 134 only lack VAL ("plan was not validated"), as before.
 
 ## Built
 - `novelty/atom_counter.h`: useful atoms with Skolem constants are *patterns*; a pattern is achieved if a state tuple instantiates it with created objects in the Skolem positions (same constant = same object). `p1-rx-joint=1`: all patterns of one Skolem constant need a single witness object.
@@ -54,7 +54,7 @@
 
 ## What worked
 - Portfolios: components are complementary. bfws2-sig solves 50 of its 54 within 12s and class-sig adds 5-6 settlers instances, so pfA gets 59/75 at 60s (+5 over the best single config). At 10s a short heuristic slice first is better (50), because alt-bfws/b2-dq solve all 20 cluster instances in under 6s.
-- alt-bfws2 + add + N is the best single heuristic-informed BFWS (47 at 10s, above both references) with 14x fewer expansions than bfws2 gc.
+- alt-bfws2 + add + N is the best single heuristic BFWS (47 at 10s, above both references), 14x fewer expansions than bfws2 gc.
 - Preferred operators over created objects (dq / `p`) make h useful inside bfws: cluster 15 -> 20.
 
 ## What did not
@@ -63,7 +63,7 @@
 - R_x: #r adds novelty partitions and weakens pruning: bfws2-rx 40 < 46; the joint witness recovers 2.
 
 ## Caveats
-- Portfolio shares were chosen from solve times on these same 75 instances (no per-instance tuning, but fitted to this set). pfA / pfB / pf3 are within noise; pfA at 10s equals bfws2 gc N (46).
+- Portfolio shares were fitted to solve times on these same 75 instances (no per-instance tuning). pfA / pfB / pf3 are within noise; pfA at 10s equals bfws2 gc N (46).
 - `p1-time` must match the external limit (default 60).
 
 ## Recommended default
