@@ -95,6 +95,19 @@ class WeightedGrounder : public Grounder {
     // schema whose head mentions the created object.
     std::vector<char> skolem_rule;
 
+    // --param p2-skolem-width=W (0 = unbounded): facts that mention more
+    // than W distinct parameter-dependent Skolem terms are not generated.
+    // This keeps the relaxation with terms for every creating schema
+    // (w1_skolem_scope=all) polynomially bounded: it reasons about each
+    // hypothetical object (pair, ...) separately. The bound is incomplete,
+    // so callers re-ground with skolem_terms_enabled = false (generic
+    // constants only, the plain W1 relaxation) when the goal is unreachable.
+    int skolem_width = 0;
+public:
+    bool skolem_terms_enabled = true;
+    bool has_skolem_width() const { return skolem_width > 0 && !skolem_rule.empty(); }
+private:
+
     // Non-empty only with --param p2-constfix=1: head_duplicates[i] lists,
     // for rule i, the groups of head positions that hold the same variable
     // (e.g. equal(?a, ?a)). The rule application code instantiates only one

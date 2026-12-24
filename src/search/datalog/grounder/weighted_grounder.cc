@@ -254,6 +254,27 @@ int WeightedGrounder::ground(Datalog &datalog, std::vector<Fact> &state_facts, i
                 product(rule, current_fact, position_in_the_body, newfacts);
             }
 
+            if (skolem_width > 0 && skolem_terms_enabled && !skolem_rule.empty()) {
+                size_t kept = 0;
+                for (size_t i = 0; i < newfacts.size(); ++i) {
+                    int terms[4];
+                    int num_terms = 0;
+                    for (const auto &arg : newfacts[i].get_arguments()) {
+                        int o = arg.get_index();
+                        if (!Skolem::is_skolem(o) || Skolem::is_placeholder(o)) continue;
+                        bool seen = false;
+                        for (int t = 0; t < num_terms && t < 4; ++t) seen |= (terms[t] == o);
+                        if (!seen) {
+                            if (num_terms < 4) terms[num_terms] = o;
+                            ++num_terms;
+                        }
+                    }
+                    if (num_terms > skolem_width) continue;
+                    if (kept != i) newfacts[kept] = std::move(newfacts[i]);
+                    ++kept;
+                }
+                newfacts.erase(newfacts.begin() + kept, newfacts.end());
+            }
             if (!head_duplicates.empty() && !head_duplicates[rule_index].empty()) {
                 for (auto &new_fact : newfacts) {
                     for (const auto &group : head_duplicates[rule_index]) {
@@ -357,7 +378,7 @@ void WeightedGrounder::project(const RuleBase &rule_, const Fact &fact, std::vec
         }
     }
 
-    if (!skolem_rule.empty() && skolem_rule[rule.get_index()]) {
+    if (!skolem_rule.empty() && skolem_terms_enabled && skolem_rule[rule.get_index()]) {
         // Effect rule of a creating schema: 'fact' is the action atom, whose
         // arguments instantiate all schema parameters. Replace the generic
         // Skolem constants by the Skolem terms of this instantiation.
@@ -577,6 +598,7 @@ void WeightedGrounder::product(
 }
 
 void WeightedGrounder::create_rule_matcher(const Datalog &lp) {
+    skolem_width = Options::param_int("p2-skolem-width", 0);
     if (Options::param_bool("p2-constfix")) {
         bool any = false;
         std::vector<std::vector<std::vector<int>>> dups(lp.get_rules().size());

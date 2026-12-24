@@ -37,6 +37,10 @@ public:
     // total atoms produced and queue pushes over all ground() calls).
     virtual void print_statistics() const {}
 
+    // Does the relaxed plan of the last evaluated state create an object?
+    // Heuristics without this information answer true.
+    bool last_plan_creates_objects = true;
+
     const std::vector<std::vector<GroundAtom>> &get_useful_atoms() const {
         return useful_atoms;
     }
