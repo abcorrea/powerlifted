@@ -8,6 +8,7 @@
 #include "search_engines/search.h"
 #include "search_engines/search_factory.h"
 #include "successor_generators/successor_generator.h"
+#include "successor_generators/fresh_object_pruning.h"
 #include "successor_generators/successor_generator_factory.h"
 #include "symmetry/canonicalizer.h"
 #include "utils/system.h"
@@ -54,7 +55,10 @@ int main(int argc, char *argv[])
         bool unsupported_features = false;
         std::set<std::string> OBJ_CREATION_SEARCH = {
             "astar", "bfs", "bfws1", "bfws2", "iw1", "iw2", "gbfs", "lazy",
-            "lazy-po", "lazy-prune"};
+            "lazy-po", "lazy-prune",
+            // Creation-aware engines (search_engines/creation_aware_search.h).
+            "oc-gbfs", "ocb-gbfs", "ocb-gbfs-budget", "oct-gbfs", "ocw-gbfs",
+            "ocs-gbfs", "ocs-gbfs-bias", "ocd-gbfs", "ocd-gbfs-stall", "ocd-gbfs-empty"};
         std::string search_engine = opt.get_search_engine();
         if (!OBJ_CREATION_SEARCH.count(search_engine)) {
             std::cerr << "ERROR: Search algorithm " << search_engine
@@ -105,6 +109,11 @@ int main(int argc, char *argv[])
     std::unique_ptr<Heuristic> heuristic(HeuristicFactory::create(opt, task));
     std::unique_ptr<SuccessorGenerator> sgen(
         SuccessorGeneratorFactory::create(opt.get_successor_generator(), opt.get_seed(), task));
+
+    if (Options::param_bool("oc_prune_fresh", false)) {
+        // Redundant-creation pruning, see fresh_object_pruning.h.
+        sgen.reset(new FreshObjectPruningGenerator(sgen.release(), task));
+    }
 
     PlanManager::set_plan_filename(opt.get_plan_file());
 

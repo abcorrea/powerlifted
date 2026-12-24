@@ -29,6 +29,10 @@ correctness regressions quickly before running larger experiments elsewhere.
 4. Novelty / width-based smoke tests.
    These tests evaluate `bfws1`, `bfws1-rx`, `alt-bfws1`, and `dq-bfws1-rx`,
    including the novelty-related command-line flags.
+   `object-creation-novelty-01` covers the novelty measures that abstract
+   created objects (`--param nov-oc=skip|plain|class|rank|sig`, documented in
+   `src/search/novelty/object_creation_novelty.h`), alone and combined with
+   the symmetry reduction.
 5. Axiom (derived predicate) tests.
    The `axioms-*` domains cover recursion, multiple strata, existential body
    variables, constants and inequalities in axiom bodies, disjunctive and
@@ -74,6 +78,16 @@ correctness regressions quickly before running larger experiments elsewhere.
    with `--param sym-validate=1`). `dev/sym-check.py --benchmarks PATH`
    compares all canonicalization variants against the plain search on
    the object-creation benchmarks.
+
+8. Creation-aware search engines and redundant-creation pruning.
+   `object-creation-search/` is a small delivery task where trucks are
+   bought. It checks that every preset of the creation-aware engine
+   (`oc-gbfs`, `ocb-gbfs`, `oct-gbfs`, `ocw-gbfs`, `ocs-gbfs`, `ocd-gbfs`,
+   ...; see `src/search/search_engines/creation_aware_search.h`) finds a
+   plan, that the anytime mode (`--param oc_anytime=1`) converges to the
+   optimal cost, and that redundant-creation pruning
+   (`--param oc_prune_fresh=1`, `fresh_object_pruning.h`) preserves the
+   optimal cost of `bfs` and `astar`.
 
 The local suite does not try to be exhaustive. The tests are also quite superficial,
 and full experiments should be always used.

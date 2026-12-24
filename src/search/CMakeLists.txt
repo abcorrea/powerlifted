@@ -52,6 +52,7 @@ set(HEURISTIC_SOURCES
         heuristics/utils.cc)
 
 set(NOVELTY_SOURCES
+        novelty/object_creation_novelty.cc
         novelty/standard_novelty.cc)
 
 set(SEARCH_ENGINE_SOURCES
@@ -59,6 +60,7 @@ set(SEARCH_ENGINE_SOURCES
         search_engines/astar_search.cc
         search_engines/best_first_width_search.cc
         search_engines/breadth_first_search.cc
+        search_engines/creation_aware_search.cc
         search_engines/dual_queue_bfws.cc
         search_engines/greedy_best_first_search.cc
         search_engines/lazy_search.cc
@@ -78,6 +80,7 @@ set(SUCCESSOR_GENERATOR_SOURCES
         successor_generators/clique_help_functions.cc
         successor_generators/clique_successor_generator.cc
         successor_generators/clique_successor_generator_apply.cc
+        successor_generators/fresh_object_pruning.cc
         successor_generators/full_reducer_successor_generator.cc
         successor_generators/generic_join_successor.cc
         successor_generators/ordered_join_successor.cc

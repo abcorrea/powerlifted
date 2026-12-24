@@ -6,6 +6,8 @@
 
 #include "../heuristics/ff_heuristic.h"
 
+#include "../novelty/object_creation_novelty.h"
+
 #include "../states/sparse_states.h"
 
 #include "../parallel_hashmap/phmap.h"
@@ -78,16 +80,45 @@ utils::ExitCode BestFirstWidthSearch<PackedStateT>::search(const Task &task,
     if (method == StandardNovelty::R_X)
         unachieved_atoms_s0 = atom_counter.count_unachieved_atoms(task.initial_state, task);
 
-    int novelty_value = novelty_evaluator.compute_novelty(task, task.initial_state, gc_h0, unachieved_atoms_s0);
+    // Novelty over abstractions of created objects ("--param nov-oc=..."),
+    // used instead of the standard evaluator. It needs to know, for each
+    // state, the classes of its created objects ("creation sequence").
+    std::unique_ptr<ObjectCreationNovelty> oc_novelty;
+    std::unique_ptr<ObjectCreationNovelty> oc_tiebreak;
+    phmap::flat_hash_map<int, int> oc_sequence_of_state;
+    if (ObjectCreationNovelty::is_enabled()) {
+        oc_novelty = std::make_unique<ObjectCreationNovelty>(task, width);
+        oc_sequence_of_state.insert({root_node.state_id.id(), oc_novelty->root_sequence()});
+        if (Options::has_param("nov-oc-tiebreak")) {
+            oc_tiebreak = std::make_unique<ObjectCreationNovelty>(
+                task, Options::param_int("nov-oc-tiebreak-width", 1),
+                Options::param("nov-oc-tiebreak"), oc_novelty.get());
+        }
+    }
+    // Open list key: with a tie-breaking evaluator the primary novelty is
+    // refined by the secondary one (both are in 1..3 for non-goal states).
+    auto oc_queue_novelty = [](int primary, int secondary) { return 4 * primary + secondary; };
+    int tiebreak_value = 0;
+
+    int novelty_value;
+    if (oc_novelty)
+        novelty_value = oc_novelty->compute_novelty(task.initial_state, oc_novelty->root_sequence(),
+                                                    gc_h0, unachieved_atoms_s0);
+    else
+        novelty_value = novelty_evaluator.compute_novelty(task, task.initial_state, gc_h0, unachieved_atoms_s0);
+    if (oc_tiebreak)
+        tiebreak_value = oc_tiebreak->compute_novelty(task.initial_state, oc_novelty->root_sequence(),
+                                                      gc_h0, unachieved_atoms_s0);
 
     root_node.open(0, novelty_value);
 
     statistics.inc_evaluations();
     cout << "Initial heuristic value " << heuristic_layer << endl;
     statistics.report_f_value_progress(heuristic_layer);
-    queue.do_insertion(root_node.state_id, {novelty_value,
-                                            gc_h0,
-                                            0});
+    queue.do_insertion(root_node.state_id,
+                       {oc_tiebreak ? oc_queue_novelty(novelty_value, tiebreak_value) : novelty_value,
+                        gc_h0,
+                        0});
 
     map_state_to_evaluators.insert({root_node.state_id.id(), NodeNovelty(gc_h0, unachieved_atoms_s0)});
 
@@ -115,6 +146,8 @@ utils::ExitCode BestFirstWidthSearch<PackedStateT>::search(const Task &task,
         const auto applicable = generator.get_applicable_actions(action_schemas, state);
         statistics.inc_generated(applicable.size());
 
+        int oc_sequence_parent = oc_novelty ? oc_sequence_of_state.at(sid.id()) : 0;
+
         for (const LiftedOperatorId& op_id:applicable) {
             const auto &action = action_schemas[op_id.get_index()];
             DBState s = generator.generate_successor(op_id, action, state);
@@ -135,7 +168,22 @@ utils::ExitCode BestFirstWidthSearch<PackedStateT>::search(const Task &task,
             if (method == StandardNovelty::R_X)
                 unsatisfied_relevant_atoms = atom_counter.count_unachieved_atoms(s, task);
 
-            if (!full_novelty_check and (unsatisfied_goals == unsatisfied_goal_parent) and (unsatisfied_relevant_atoms == unsatisfied_relevant_atoms_parent)) {
+            if (oc_novelty) {
+                int oc_sequence = oc_novelty->child_sequence(oc_sequence_parent, action);
+                oc_sequence_of_state.insert({child_node.state_id.id(), oc_sequence});
+                bool lazy_check = !full_novelty_check
+                    and (unsatisfied_goals == unsatisfied_goal_parent)
+                    and (unsatisfied_relevant_atoms == unsatisfied_relevant_atoms_parent)
+                    and action.get_fresh_variables().empty();
+                novelty_value = oc_novelty->compute_novelty(
+                    s, oc_sequence, unsatisfied_goals, unsatisfied_relevant_atoms,
+                    lazy_check ? &generator.get_added_atoms() : nullptr);
+                if (oc_tiebreak)
+                    tiebreak_value = oc_tiebreak->compute_novelty(
+                        s, oc_sequence, unsatisfied_goals, unsatisfied_relevant_atoms,
+                        lazy_check ? &generator.get_added_atoms() : nullptr);
+            }
+            else if (!full_novelty_check and (unsatisfied_goals == unsatisfied_goal_parent) and (unsatisfied_relevant_atoms == unsatisfied_relevant_atoms_parent)) {
                 novelty_value = novelty_evaluator.compute_novelty_from_operator(task,
                                                                                 s,
                                                                                 unsatisfied_goals,
@@ -158,12 +206,15 @@ utils::ExitCode BestFirstWidthSearch<PackedStateT>::search(const Task &task,
 
             child_node.open(dist, novelty_value);
             if (check_goal(task, generator, timer_start, s, child_node, space)) return utils::ExitCode::SUCCESS;
-            queue.do_insertion(child_node.state_id, {novelty_value, unsatisfied_goals, dist});
+            queue.do_insertion(child_node.state_id,
+                               {oc_tiebreak ? oc_queue_novelty(novelty_value, tiebreak_value) : novelty_value,
+                                unsatisfied_goals, dist});
             map_state_to_evaluators.insert({child_node.state_id.id(), NodeNovelty(unsatisfied_goals, unsatisfied_relevant_atoms)});
         }
     }
 
     print_no_solution_found(timer_start);
+    if (oc_novelty) oc_novelty->print_statistics();
 
     if (prune_states)
         return utils::ExitCode::SEARCH_UNSOLVED_INCOMPLETE;

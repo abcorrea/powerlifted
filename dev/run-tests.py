@@ -479,6 +479,71 @@ AXIOM_PLAN_TESTS = [
                     ('gbfs', 'goalcount', 'full_reducer')],
     },
     {
+        # Creation-aware search engines (creation_aware_search.h): every
+        # preset must find a plan; the engine replays each plan from the
+        # initial state before reporting it ('Objects created by the plan').
+        'instance': 'domains/object-creation-search/prob01.pddl',
+        'label': 'object-creation-search-presets',
+        'cost': None,
+        'validate': False,
+        'required_output': ['Creation-aware search: key=', 'Objects created by the plan',
+                            'Solution found.'],
+        'configs': [(s, 'goalcount', 'yannakakis') for s in
+                    ['oc-gbfs', 'ocb-gbfs', 'ocb-gbfs-budget', 'oct-gbfs', 'ocw-gbfs',
+                     'ocs-gbfs', 'ocs-gbfs-bias', 'ocd-gbfs', 'ocd-gbfs-stall',
+                     'ocd-gbfs-empty']],
+    },
+    {
+        # Anytime mode runs until the cost bound empties the open list, so
+        # the last plan is optimal (13, one truck), also with deferred
+        # creation, a creation bound and redundant-creation pruning.
+        'instance': 'domains/object-creation-search/prob01.pddl',
+        'label': 'object-creation-search-anytime',
+        'cost': 13,
+        'validate': False,
+        'required_output': ['Search space exhausted under the cost bound',
+                            'Objects created by the plan: 1'],
+        'configs': [('oc-gbfs', 'goalcount', 'yannakakis'),
+                    ('ocb-gbfs', 'goalcount', 'yannakakis'),
+                    ('ocd-gbfs', 'goalcount', 'full_reducer'),
+                    ('ocd-gbfs-empty', 'blind', 'yannakakis'),
+                    ('ocs-gbfs-bias', 'goalcount', 'join')],
+        'extra_args_by_config': {
+            ('oc-gbfs', 'goalcount', 'yannakakis'): ['--param', 'oc_anytime=1'],
+            ('ocb-gbfs', 'goalcount', 'yannakakis'): ['--param', 'oc_anytime=1'],
+            ('ocd-gbfs', 'goalcount', 'full_reducer'): ['--param', 'oc_anytime=1'],
+            ('ocd-gbfs-empty', 'blind', 'yannakakis'): ['--param', 'oc_anytime=1',
+                                                        '--param', 'oc_prune_fresh=1'],
+            ('ocs-gbfs-bias', 'goalcount', 'join'): ['--param', 'oc_anytime=1',
+                                                     '--param', 'oc_prune_fresh=1'],
+        },
+    },
+    {
+        # Redundant-creation pruning (fresh_object_pruning.h) preserves the
+        # optimal cost and works with the existing engines.
+        'instance': 'domains/object-creation-search/prob01.pddl',
+        'label': 'object-creation-search-pruning',
+        'cost': 13,
+        'validate': False,
+        'required_output': ['Fresh-object pruning: schema buy-truck: rule G '
+                            '(exact fresh twins, threshold 1)'],
+        'configs': [('bfs', 'blind', 'yannakakis'),
+                    ('bfs', 'blind', 'full_reducer'),
+                    ('astar', 'blind', 'join')],
+        'extra_args_by_config': {
+            (s, 'blind', g): ['--param', 'oc_prune_fresh=1']
+            for s, g in [('bfs', 'yannakakis'), ('bfs', 'full_reducer'), ('astar', 'join')]
+        },
+    },
+    {
+        # Same task without pruning: the reference optimal cost.
+        'instance': 'domains/object-creation-search/prob01.pddl',
+        'label': 'object-creation-search-reference',
+        'cost': 13,
+        'validate': False,
+        'configs': [('bfs', 'blind', 'yannakakis')],
+    },
+    {
         # Duplicate detection modulo renaming of created objects
         # (--param sym-canonical=1): the interchangeable couriers collapse
         # the 1145 states that plain bfs registers to 236, the plan found on
@@ -516,6 +581,39 @@ AXIOM_PLAN_TESTS = [
         'required_output': ['Plan validation: OK', 'Number of registered states: 1145'],
         'extra_args_by_config': {
             ('bfs', 'blind', 'yannakakis'): ['--param', 'sym-validate=1'],
+        },
+    },
+    {
+        # Width-based search with novelty measures that abstract created
+        # objects (--param nov-oc=..., novelty/object_creation_novelty.h):
+        # signature, counting + partition, tie-breaking evaluator, and the
+        # combination with the symmetry reduction. Plans are replayed by the
+        # planner.
+        'instance': 'domains/object-creation-symmetry/prob01.pddl',
+        'label': 'object-creation-novelty-01',
+        'cost': 9,
+        'validate': False,
+        'configs': [('bfws1', 'goalcount', 'yannakakis'),
+                    ('bfws2', 'goalcount', 'yannakakis'),
+                    ('bfws1', 'goalcount', 'full_reducer'),
+                    ('bfws2', 'goalcount', 'full_reducer'),
+                    ('bfws1', 'goalcount', 'join')],
+        'required_output': ['Plan validation: OK', 'Object-creation novelty: variant='],
+        'extra_args_by_config': {
+            ('bfws1', 'goalcount', 'yannakakis'):
+                ['--param', 'sym-validate=1', '--param', 'nov-oc=sig'],
+            ('bfws2', 'goalcount', 'yannakakis'):
+                ['--param', 'sym-validate=1', '--param', 'nov-oc=class',
+                 '--param', 'nov-oc-count=2', '--param', 'nov-oc-part=classes'],
+            ('bfws1', 'goalcount', 'full_reducer'):
+                ['--param', 'sym-canonical=1', '--param', 'nov-oc=skip',
+                 '--param', 'nov-oc-tiebreak=sig'],
+            ('bfws2', 'goalcount', 'full_reducer'):
+                ['--param', 'sym-canonical=1', '--param', 'nov-oc=sig',
+                 '--param', 'nov-oc-sig-atoms=single'],
+            ('bfws1', 'goalcount', 'join'):
+                ['--param', 'sym-validate=1', '--param', 'nov-oc=class',
+                 '--param', 'nov-oc-class=schema'],
         },
     },
 ]
