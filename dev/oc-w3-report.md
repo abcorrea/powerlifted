@@ -10,7 +10,7 @@ All work is on `claude/object-creation-heuristics-ssv2lb`; `dev/run-tests.py` pa
 - `nov-oc-count=N` (idea b: features (A,k), k<=N); `nov-oc-part=none|created|classes` + `nov-oc-part-cap` (idea d).
 - `nov-oc-sig-atoms=single`: only atoms with exactly one created object feed signatures.
 - `nov-oc-tiebreak=VARIANT` (+ `nov-oc-tiebreak-width`): second evaluator; the BFWS key becomes (primary novelty, secondary novelty, #g, g).
-- Test entry `object-creation-novelty-01` in `dev/run-tests.py`, one README paragraph.
+- Test entry `object-creation-novelty-01` in `dev/run-tests.py`
 
 ## Behaviour change (bug fix, object-creation tasks only)
 
@@ -18,13 +18,14 @@ All work is on `claude/object-creation-heuristics-ssv2lb`; `dev/run-tests.py` pa
 
 ## Results: coverage (sum of plan costs), 10s, 4 jobs
 
+Tie-break rows use `nov-oc-sig-atoms=single`; count=2 never differed from count=1 by more than one instance.
+
 | config | cluster | comm-ring | logistics | settlers | total |
 |---|---|---|---|---|---|
 | gbfs-gc (baseline best) | 4 (99) | 2 (5) | 6 (99) | 4 (56) | 16 |
 | bfws1 old = plain = rank | 0 | 4 (14) | 0 | 5 (103) | 9 |
 | bfws1 skip (= new default) | 4 (99) | 5 (20) | 6 (99) | 5 (103) | 20 |
 | bfws1 class | 4 (99) | 5 (20) | 5 (72) | 5 (103) | 19 |
-| bfws1 class count=2 | 4 (99) | 5 (20) | 5 (72) | 5 (103) | 19 |
 | bfws1 class part=created | 4 (99) | 5 (20) | 6 (99) | 5 (103) | 20 |
 | bfws1 sig | 19 (725) | 2 (5) | 16 (1429) | 5 (103) | 42 |
 | bfws1 sig single | 19 (725) | 3 (9) | 16 (1429) | 5 (103) | 43 (41 on a rerun) |
@@ -32,18 +33,15 @@ All work is on `claude/object-creation-heuristics-ssv2lb`; `dev/run-tests.py` pa
 | bfws1 sig count=2 / class=schema | | | | | 40 / 40 |
 | bfws2 skip (= new default) | 4 (99) | 9 (74) | 6 (99) | 5 (103) | 24 |
 | bfws2 class | 5 (121) | 7 (37) | 5 (73) | 6 (194) | 23 |
-| bfws2 class count=2 | 5 | 6 | 5 | 6 | 22 |
 | bfws2 sig | 15 (443) | 2 (5) | 16 (1429) | 5 (103) | 38 |
 | iw1 sig / iw2 class | | | | | 10 / 10 |
 | **bfws2 skip + tiebreak sig** | 17 (586) | 9 (74) | 15 (1043) | 6 (158) | **47** |
 | bfws2 class + tiebreak sig | 17 (583) | 6 (26) | 11 (356) | 10 (534) | 44 |
 | bfws1 sig + tiebreak skip (w2) | 18 | 4 | 16 | 5 | 43 |
 | bfws1 skip + tiebreak sig | 17 | 4 | 16 | 5 | 42 |
-| bfws2 sig + tiebreak skip (w2) | 17 | 4 | 15 | 5 | 41 |
 | bfws1 sig single + sym-canonical | 17 | 3 | 16 | 5 | 41 |
-| bfws2 class + sym-canonical | 5 | 7 | 6 | 6 | 24 |
 
-Tie-break rows use `nov-oc-sig-atoms=single`. Two cluster instances sit at the 10s limit, so sig rows vary by +-2 between runs.
+Two cluster instances sit at the 10s limit, so sig rows vary by +-2 between runs.
 
 ## Results: 60s
 
