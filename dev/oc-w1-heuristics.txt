@@ -1,0 +1,66 @@
+Delete-relaxation heuristics with object creation (worker W1).
+dev/oc-bench.py, generator yannakakis, 4 parallel jobs on 4 cores; every plan
+replayed with dev/oc-validate.py (all valid). c = summed cost of solved tasks.
+
+Config names: SEARCH-HEURISTIC[-variant]. No variant = default Skolem setting
+(--param w1_skolem_depth=1 --param w1_skolem_scope=static); d0 = one constant
+per creating schema (w1_skolem_depth=0); d1all/d2all = parameter-dependent
+terms for every creating schema (w1_skolem_scope=all) with depth 1/2.
+gbfs-gc is the previous best configuration (goalcount).
+
+== 10 seconds ==
+config              cluster-management  comm-ring           logistics-company   settlers-object-cr  total
+gbfs-gc             4/20 (c=99)         2/15 (c=5)          5/20 (c=72)         4/20 (c=56)         15
+gbfs-ff             4/20 (c=90)         2/15 (c=5)          6/20 (c=103)        5/20 (c=101)        17
+gbfs-add            4/20 (c=97)         3/15 (c=10)         9/20 (c=226)        5/20 (c=101)        21
+gbfs-ff-d0          4/20 (c=90)         3/15 (c=10)         6/20 (c=103)        5/20 (c=101)        18
+gbfs-add-d0         4/20 (c=97)         3/15 (c=10)         8/20 (c=177)        5/20 (c=101)        20
+gbfs-hmax-d0        7/20 (c=147)        3/15 (c=10)         5/20 (c=94)         2/20 (c=20)         17
+gbfs-rff-d0         4/20 (c=90)         3/15 (c=10)         6/20 (c=103)        5/20 (c=101)        18
+gbfs-ff-d1all       4/20 (c=90)         1/15 (c=2)          6/20 (c=103)        3/20 (c=30)         14
+gbfs-add-d1all      4/20 (c=97)         1/15 (c=2)          9/20 (c=226)        5/20 (c=101)        19
+gbfs-hmax-d1all     7/20 (c=147)        1/15 (c=2)          6/20 (c=125)        2/20 (c=20)         16
+lazy-ff-d0          5/20 (c=130)        3/15 (c=9)          7/20 (c=148)        4/20 (c=60)         19
+lazy-ff-d1all       5/20 (c=130)        1/15 (c=2)          7/20 (c=142)        4/20 (c=60)         17
+lazy-po-ff          20/20 (c=989)       4/15 (c=14)         11/20 (c=422)       5/20 (c=101)        40
+lazy-po-add         19/20 (c=854)       5/15 (c=19)         11/20 (c=910)       5/20 (c=101)        40
+lazy-po-rff         20/20 (c=989)       4/15 (c=14)         10/20 (c=320)       5/20 (c=101)        39
+lazy-po-hmax        16/20 (c=626)       3/15 (c=11)         7/20 (c=164)        4/20 (c=58)         30
+lazy-po-ff-d0       20/20 (c=989)       4/15 (c=14)         8/20 (c=207)        5/20 (c=101)        37
+lazy-po-add-d0      19/20 (c=854)       5/15 (c=19)         10/20 (c=441)       5/20 (c=101)        39
+lazy-po-ff-d1all    20/20 (c=989)       1/15 (c=2)          11/20 (c=422)       5/20 (c=101)        37
+lazy-po-add-d1all   19/20 (c=854)       1/15 (c=2)          10/20 (c=503)       5/20 (c=101)        35
+lazy-po-rff-d1all   20/20 (c=989)       1/15 (c=2)          10/20 (c=320)       5/20 (c=101)        36
+lazy-po-ff-d2all    20/20 (c=989)       1/15 (c=2)          11/20 (c=422)       5/20 (c=101)        37
+lazy-prune-ff-d0    1/20 (c=9)          1/15 (c=2)          8/20 (c=207)        2/20 (c=36)         12
+lazy-prune-ff-d1all 1/20 (c=9)          1/15 (c=2)          11/20 (c=422)       2/20 (c=36)         15
+
+== 60 seconds ==
+config              cluster-management  comm-ring           logistics-company   settlers-object-cr  total
+gbfs-gc             4/20 (c=99)         2/15 (c=5)          6/20 (c=99)         4/20 (c=56)         16
+gbfs-ff             4/20 (c=90)         3/15 (c=10)         9/20 (c=242)        5/20 (c=101)        21
+gbfs-add            5/20 (c=151)        3/15 (c=10)         9/20 (c=226)        5/20 (c=101)        22
+lazy-po-ff          20/20 (c=989)       5/15 (c=19)         12/20 (c=531)       5/20 (c=101)        42
+lazy-po-add         20/20 (c=953)       5/15 (c=19)         13/20 (c=1136)      5/20 (c=101)        43
+lazy-po-ff-d0       20/20 (c=989)       5/15 (c=19)         10/20 (c=483)       5/20 (c=101)        40
+
+== Heuristic quality (10s runs) ==
+h0/best: median over the instances solved by any configuration of (initial h) / (cheapest plan found);
+ms/eval: median over solved runs with >= 20 evaluations of search time / evaluations.
+config              cluster-management      comm-ring               logistics-company       settlers-object-cr      
+gbfs-gc             0.06  - ms              0.25  - ms              0.08  - ms              0.20  - ms              
+gbfs-hmax-d0        0.18  - ms              0.75  - ms              0.20  - ms              0.20  - ms              
+gbfs-hmax-d1all     0.18  0.30 ms           0.60  - ms              0.24  0.23 ms           0.20  0.14 ms           
+gbfs-ff-d0          0.41  - ms              1.00  - ms              0.59  - ms              0.40  - ms              
+gbfs-ff             0.41  0.40 ms           1.00  4.01 ms           0.77  0.21 ms           0.40  1.59 ms           
+gbfs-ff-d1all       0.41  0.25 ms           0.80  - ms              0.77  0.31 ms           0.40  1.62 ms           
+gbfs-rff-d0         0.41  - ms              1.00  - ms              0.74  - ms              0.40  - ms              
+gbfs-add-d0         0.63  - ms              1.00  - ms              1.87  - ms              0.40  - ms              
+gbfs-add            0.63  0.19 ms           1.00  2.54 ms           2.63  0.23 ms           0.40  0.72 ms           
+gbfs-add-d1all      0.63  0.21 ms           0.80  - ms              2.63  0.26 ms           0.40  0.70 ms           
+lazy-po-ff          0.41  0.93 ms           1.00  4.88 ms           0.77  0.90 ms           0.40  1.22 ms           
+lazy-po-ff-d1all    0.41  1.09 ms           0.80  - ms              0.77  0.81 ms           0.40  1.43 ms           
+lazy-po-add         0.63  0.85 ms           1.00  2.78 ms           2.63  1.03 ms           0.40  0.27 ms           
+
+Initial-state evaluation time on comm-ring (median, gbfs): ff-d0 17 ms, ff-d1all 1290 ms
+(d1all rows on comm-ring cover fewer instances: the initial evaluation itself often exceeds 10s.)
