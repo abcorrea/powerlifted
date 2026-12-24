@@ -40,9 +40,11 @@
  *
  * Orthogonal knobs:
  *   nov-oc-class=type|schema|none   (default type) what the class of a
- *          created object is: the set of type predicates given to it by the
- *          creating effect, the pair (creating schema, fresh variable), or a
- *          single class for all created objects;
+ *          created object is: the set of type predicates that hold for it
+ *          in the state, the pair (creating schema, fresh variable), or a
+ *          single class for all created objects. "schema" relies on object
+ *          indices being creation ranks, so it must not be combined with a
+ *          renaming of created objects (sym-canonical);
  *   nov-oc-count=N   (default 1) counting abstraction: the features of an
  *          abstract atom A are (A, k) for 1 <= k <= min(N, number of concrete
  *          atoms of the state abstracted to A), so "a second truck at l3" is
@@ -75,6 +77,14 @@ class CreatedObjectClasses {
     std::vector<std::pair<int, int>> nodes;  // (parent, class)
     phmap::flat_hash_map<std::uint64_t, int> children;
 
+    // Mode "type": classes are read off the type atoms of the state, which
+    // also works when created objects are renamed (symmetry reduction).
+    bool from_state = false;
+    int original_number_objects = 0;
+    std::vector<int> type_predicates;
+    std::vector<std::uint64_t> type_mask;
+    phmap::flat_hash_map<std::uint64_t, int> class_of_type_mask;
+
     int child(int parent, int cls);
 
 public:
@@ -86,8 +96,8 @@ public:
     //! Sequence of a successor reached by applying the given schema.
     int extend(int sequence, const ActionSchema &action);
 
-    //! Classes of all created objects, in creation order.
-    void get_classes(int sequence, std::vector<int> &classes) const;
+    //! Classes of all created objects of the state, by object index.
+    void get_classes(const DBState &state, int sequence, std::vector<int> &classes);
 
     int get_number_classes() const { return number_classes; }
 };

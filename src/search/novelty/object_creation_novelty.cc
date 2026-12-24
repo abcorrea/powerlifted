@@ -5,8 +5,6 @@
 #include <algorithm>
 #include <cstdlib>
 #include <iostream>
-#include <map>
-#include <set>
 
 using namespace std;
 
@@ -35,37 +33,20 @@ CreatedObjectClasses::CreatedObjectClasses(const Task &task, const string &mode)
         exit(-1);
     }
     nodes.emplace_back(-1, -1);
-    map<set<int>, int> class_of_type_set;
+    original_number_objects = task.initial_state.get_number_objects();
+    if (mode == "type") {
+        from_state = true;
+        for (size_t i = 0; i < task.predicates.size(); ++i) {
+            if (task.predicates[i].get_name().rfind("type@", 0) == 0 &&
+                task.predicates[i].getArity() == 1)
+                type_predicates.push_back(i);
+        }
+    }
     int next_class = 0;
     for (const ActionSchema &action : task.get_action_schemas()) {
         vector<int> action_classes;
-        for (const FreshVariable &var : action.get_fresh_variables()) {
-            if (mode == "none") {
-                action_classes.push_back(0);
-            }
-            else if (mode == "schema") {
-                action_classes.push_back(next_class++);
-            }
-            else {
-                // Type predicates that the effect gives to the fresh object.
-                set<int> types;
-                for (const Atom &eff : action.get_effects()) {
-                    if (eff.is_negated() || eff.get_arguments().size() != 1)
-                        continue;
-                    const Argument &arg = eff.get_arguments()[0];
-                    if (arg.is_constant() || !arg.is_fresh_var() ||
-                        arg.get_index() != var.get_index())
-                        continue;
-                    const string &name = task.predicates[eff.get_predicate_symbol_idx()].get_name();
-                    if (name.rfind("type@", 0) == 0)
-                        types.insert(eff.get_predicate_symbol_idx());
-                }
-                auto it = class_of_type_set.insert({types, next_class});
-                if (it.second)
-                    ++next_class;
-                action_classes.push_back(it.first->second);
-            }
-        }
+        for (size_t j = 0; j < action.get_fresh_variables().size(); ++j)
+            action_classes.push_back(mode == "schema" ? next_class++ : 0);
         class_of_fresh_variable.push_back(std::move(action_classes));
     }
     number_classes = max(1, next_class);
@@ -81,14 +62,34 @@ int CreatedObjectClasses::child(int parent, int cls)
 
 int CreatedObjectClasses::extend(int sequence, const ActionSchema &action)
 {
+    if (from_state)
+        return 0;
     for (int cls : class_of_fresh_variable[action.get_index()])
         sequence = child(sequence, cls);
     return sequence;
 }
 
-void CreatedObjectClasses::get_classes(int sequence, vector<int> &result) const
+void CreatedObjectClasses::get_classes(const DBState &state, int sequence, vector<int> &result)
 {
     result.clear();
+    if (from_state) {
+        size_t created = max(0, state.get_number_objects() - original_number_objects);
+        type_mask.assign(created, 0);
+        for (size_t t = 0; t < type_predicates.size(); ++t) {
+            for (const GroundAtom &tuple : state.get_tuples_of_relation(type_predicates[t])) {
+                size_t idx = tuple[0] - original_number_objects;
+                if (tuple[0] >= original_number_objects && idx < created)
+                    type_mask[idx] |= uint64_t(1) << (t % 64);
+            }
+        }
+        result.resize(created);
+        for (size_t i = 0; i < created; ++i) {
+            auto it = class_of_type_mask.insert({type_mask[i], int(class_of_type_mask.size())});
+            result[i] = it.first->second;
+        }
+        number_classes = max<int>(1, class_of_type_mask.size());
+        return;
+    }
     while (sequence != 0) {
         result.push_back(nodes[sequence].second);
         sequence = nodes[sequence].first;
@@ -138,7 +139,6 @@ ObjectCreationNovelty::ObjectCreationNovelty(const Task &task, int width,
     }
     cout << "Object-creation novelty: variant=" << v
          << " class=" << Options::param("nov-oc-class", "type")
-         << " (" << classes.get_number_classes() << " classes)"
          << " count=" << count_cap << " partition=" << p
          << " partition-cap=" << partition_cap << endl;
 }
@@ -167,20 +167,22 @@ int ObjectCreationNovelty::intern_count(int base, int k)
 
 void ObjectCreationNovelty::compute_object_codes(const DBState &state, int sequence)
 {
-    classes.get_classes(sequence, object_classes);
-    // The sequence of a duplicate state reached with a different creation
-    // history could be shorter or longer in principle; be defensive.
+    classes.get_classes(state, sequence, object_classes);
+    // A tracked sequence can disagree with the state if the state was
+    // renamed (symmetry reduction); be defensive.
     size_t created = max(0, state.get_number_objects() - original_number_objects);
     object_classes.resize(created, 0);
     object_code.assign(created, 0);
 
-    const int nclasses = classes.get_number_classes();
+    // Upper bound on the number of classes, so that codes stay stable when
+    // classes are discovered during the search.
+    const int nclasses = 1024;
     if (variant == Variant::CLASS) {
         for (size_t i = 0; i < created; ++i)
             object_code[i] = -(1 + object_classes[i]);
     }
     else if (variant == Variant::RANK) {
-        vector<int> next_rank(nclasses, 0);
+        vector<int> next_rank(classes.get_number_classes(), 0);
         for (size_t i = 0; i < created; ++i) {
             int cls = object_classes[i];
             object_code[i] = -(1 + cls + nclasses * next_rank[cls]++);
@@ -308,6 +310,9 @@ ObjectCreationNovelty::Layer &ObjectCreationNovelty::get_layer(const DBState &st
             int &c = partition_key[start + cls];
             c = min(partition_cap, c + 1);
         }
+        // Classes are discovered during the search: keep the key canonical.
+        while (partition_key.size() > start && partition_key.back() == 0)
+            partition_key.pop_back();
     }
     return layers[partition_key];
 }
