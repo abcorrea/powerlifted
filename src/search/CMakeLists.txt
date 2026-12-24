@@ -51,6 +51,7 @@ set(HEURISTIC_SOURCES
         heuristics/utils.cc)
 
 set(NOVELTY_SOURCES
+        novelty/object_creation_novelty.cc
         novelty/standard_novelty.cc)
 
 set(SEARCH_ENGINE_SOURCES

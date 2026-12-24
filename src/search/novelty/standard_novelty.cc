@@ -52,7 +52,7 @@ bool StandardNovelty::compute_k1_novelty_of_n_ary_atoms(const DBState &state,
         for (const GroundAtom& tuple : relation.tuples) {
             has_new_object = false;
             for (int e : tuple) {
-                if (e > original_number_objects) has_new_object = true;
+                if (is_created_object(e)) has_new_object = true;
             }
             if (has_new_object) continue;
             auto it = atom_mapping[pred_symbol_idx].insert({tuple, atom_counter + 1});
@@ -108,7 +108,7 @@ int StandardNovelty::compute_k2_novelty_of_nullary_atoms(const DBState &state,
                 for (const GroundAtom &t2 : r2.tuples) {
                     has_new_object = false;
                     for (int e : t2) {
-                        if (e > original_number_objects) has_new_object = true;
+                        if (is_created_object(e)) has_new_object = true;
                     }
                     if (has_new_object) continue;
                     int t2_idx = atom_mapping[pred_symbol_idx2][t2];
@@ -153,7 +153,7 @@ int StandardNovelty::compute_k2_novelty_of_n_ary_atoms(const DBState &state,
         for (const GroundAtom &t1 : r1.tuples) {
             has_new_objects = false;
             for (int e : t1) {
-                if (e > original_number_objects) has_new_objects = true;
+                if (is_created_object(e)) has_new_objects = true;
             }
             if (has_new_objects) continue;
             int t1_idx = atom_mapping[pred_symbol_idx1][t1];
@@ -164,7 +164,7 @@ int StandardNovelty::compute_k2_novelty_of_n_ary_atoms(const DBState &state,
                 for (const GroundAtom &t2 : r2.tuples) {
                     has_new_objects = false;
                     for (int e : t2) {
-                        if (e > original_number_objects) has_new_objects = true;
+                        if (is_created_object(e)) has_new_objects = true;
                     }
                     if (has_new_objects) continue;
                     int t2_idx = atom_mapping[pred_symbol_idx2][t2];
@@ -242,6 +242,7 @@ int StandardNovelty::compute_k2_novelty_from_operators(const DBState &state,
     for (const pair<int, GroundAtom> &r1 : added_atoms) {
         int pred_symbol_idx1 = r1.first;
         const GroundAtom &t1 = r1.second;
+        if (mentions_created_object(t1)) continue;
         int t1_idx = atom_mapping[pred_symbol_idx1][t1];
         for (const Relation &r2 : state.get_relations()) {
             int pred_symbol_idx2 = r2.predicate_symbol;
@@ -253,6 +254,7 @@ int StandardNovelty::compute_k2_novelty_from_operators(const DBState &state,
             // functions without the optimization).
 
             for (const GroundAtom &t2 : r2.tuples) {
+                if (mentions_created_object(t2)) continue;
                 int t2_idx = atom_mapping[pred_symbol_idx2][t2];
                 bool is_new = check_tuple_novelty(achieved_atoms_in_layer,
                                                   pred_symbol_idx1,
@@ -292,6 +294,7 @@ int StandardNovelty::compute_k1_novelty_from_operators(const vector<std::pair<in
     for (const pair<int, GroundAtom> &r1 : added_atoms) {
         int pred_symbol_idx = r1.first;
         const GroundAtom &tuple = r1.second;
+        if (mentions_created_object(tuple)) continue;
         auto it = atom_mapping[pred_symbol_idx].insert({tuple, atom_counter + 1});
         if (it.second) atom_counter++;
         bool is_new = achieved_atoms_in_layer.try_to_insert_atom_in_k1(pred_symbol_idx, it.first->second);
