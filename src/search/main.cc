@@ -56,6 +56,11 @@ int main(int argc, char *argv[])
         std::set<std::string> OBJ_CREATION_SEARCH = {
             "astar", "bfs", "bfws1", "bfws2", "iw1", "iw2", "gbfs", "lazy",
             "lazy-po", "lazy-prune",
+            // R_x counters match Skolem positions (novelty/atom_counter.h);
+            // alt-bfws* and dq-bfws* need a delete-relaxation evaluator.
+            "bfws1-rx", "bfws2-rx", "dq-bfws1-rx", "dq-bfws2-rx", "alt-bfws1", "alt-bfws2",
+            // Sequential portfolio of the above (search_engines/portfolio_search.h).
+            "p1-portfolio",
             // Creation-aware engines (search_engines/creation_aware_search.h).
             "oc-gbfs", "ocb-gbfs", "ocb-gbfs-budget", "oct-gbfs", "ocw-gbfs",
             "ocs-gbfs", "ocs-gbfs-bias", "ocd-gbfs", "ocd-gbfs-stall", "ocd-gbfs-empty"};
