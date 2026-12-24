@@ -65,7 +65,7 @@ def run_one(args, workdir, config, inst):
         res["error"] = "translate"
         return res
     plan = os.path.join(workdir, "plan-%s-%s-%s" % (cname, dom, name))
-    cmd = [os.path.join(REPO, "builds", "release", "search", "search"),
+    cmd = [args.binary or os.path.join(REPO, "builds", "release", "search", "search"),
            "-f", lifted, "-s", search, "-e", evaluator, "-g", args.generator,
            "--seed", "1", "--plan-file", plan] + extra
 
@@ -105,7 +105,7 @@ def run_one(args, workdir, config, inst):
         # Replay the plan with the independent checker (dev/oc-validate.py).
         v = subprocess.run([sys.executable, os.path.join(REPO, "dev", "oc-validate.py"),
                             lifted, plan], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-        res["valid"] = v.returncode == 0
+        res["valid"] = v.returncode == 0 and b"Plan valid" in v.stdout
         if not res["valid"]:
             sys.stderr.write("INVALID PLAN: %s %s %s\n" % (cname, dom, name))
     if os.path.exists(plan):
@@ -133,6 +133,8 @@ def main():
     p.add_argument("--generator", default="yannakakis")
     p.add_argument("--out", default=None)
     p.add_argument("--workdir", default=None)
+    p.add_argument("--binary", default=None,
+                   help="search binary (default: builds/release/search/search)")
     p.add_argument("--validate", action="store_true",
                    help="replay every plan with dev/oc-validate.py")
     args = p.parse_args()

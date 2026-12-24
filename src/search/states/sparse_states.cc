@@ -45,7 +45,7 @@ SparseStatePacker::SparseStatePacker(const Task &task) :
     next_idx(0),
     num_predicates(task.predicates.size()) {
     if (task.has_object_creation() && symmetry::canonical_enabled())
-        canonicalizer = std::make_shared<symmetry::Canonicalizer>(int(task.objects.size()));
+        canonicalizer = std::make_shared<symmetry::Canonicalizer>(task);
 }
 
 SparsePackedState SparseStatePacker::pack(const DBState &state) {
@@ -57,8 +57,13 @@ SparsePackedState SparseStatePacker::pack(const DBState &state) {
         for (const Relation &r : state.get_relations()) {
             for (const auto &tuple : r.tuples) {
                 renamed = tuple;
-                for (size_t i = 0; i < renamed.size(); ++i)
+                bool dropped = false;
+                for (size_t i = 0; i < renamed.size(); ++i) {
                     renamed[i] = canonicalizer->rename(renamed[i]);
+                    dropped = dropped || renamed[i] < 0;
+                }
+                if (dropped)  // atom of a garbage object (symmetry/garbage.h)
+                    continue;
                 packed_state.packed_relations.push_back(pack_tuple(renamed, r.predicate_symbol));
             }
         }
