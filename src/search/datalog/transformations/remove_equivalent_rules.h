@@ -1,6 +1,7 @@
 #ifndef SEARCH_DATALOG_TRANSFORMATIONS_REMOVE_EQUIVALENT_RULES_H_
 #define SEARCH_DATALOG_TRANSFORMATIONS_REMOVE_EQUIVALENT_RULES_H_
 
+#include "../../options.h"
 #include "../datalog.h"
 
 #include "../rules/rule_base.h"
@@ -30,6 +31,7 @@ bool Datalog::remove_duplicate_rules() {
     }
 
     const bool keep_annotated = Skolem::active() && Skolem::any_parameter_dependent();
+    static const bool strict_tables = Options::param_bool("p2-strict-tables");
     std::vector<size_t> to_be_deleted;
     std::vector<bool> will_be_deleted(rules.size(), false);
     for (size_t i = 0; i < rules.size(); i++) {
@@ -43,6 +45,12 @@ bool Datalog::remove_duplicate_rules() {
             if (!rules[j]->get_effect().is_pred_symbol_new() or will_be_deleted[j])
                 continue;
             if (!rules[i]->is_equivalent(*rules[j]))
+                continue;
+            // Parents read schema parameters out of an auxiliary rule by its
+            // variable source table entry; merging two rules with different
+            // tables garbles the instantiations of relaxed plan actions.
+            if (strict_tables && rules[i]->get_variable_source_object_by_ref().get_table() !=
+                                 rules[j]->get_variable_source_object_by_ref().get_table())
                 continue;
             // Kept action rules of creating schemas (see skolem.h) carry
             // their schema's annotation; never merge two of them.

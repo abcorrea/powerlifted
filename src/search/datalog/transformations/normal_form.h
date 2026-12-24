@@ -1,6 +1,7 @@
 #ifndef SEARCH_DATALOG_TRANSFORMATIONS_NORMAL_FORM_H_
 #define SEARCH_DATALOG_TRANSFORMATIONS_NORMAL_FORM_H_
 
+#include "../../options.h"
 #include "connected_components.h"
 #include "greedy_join.h"
 #include "variable_projection.h"
@@ -206,7 +207,13 @@ void Datalog::convert_rules_to_normal_form(const Task &task) {
                 auto &condition = rule->get_conditions()[i];
                 bool project_away = false;
                 std::vector<Term> remaining_args;
-                for (size_t j = 0; j < condition.get_arguments().size() and !project_away; ++j) {
+                // Historically the scan stopped at the first constant and so
+                // also dropped every variable after it (the auxiliary atom of
+                // p(c, ?x, ?y) became nullary). --param p2-constfix=1 keeps
+                // all variables and projects away only the constants.
+                static const bool keep_all_variables = Options::param_bool("p2-constfix");
+                for (size_t j = 0; j < condition.get_arguments().size() and
+                                   (keep_all_variables or !project_away); ++j) {
                     if (condition.argument(j).is_object()) {
                         project_away = true;
                     } else {
