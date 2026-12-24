@@ -120,7 +120,7 @@ def run_one(args, workdir, config, inst):
         # Replay the plan with the independent checker (dev/oc-validate.py).
         v = subprocess.run([sys.executable, os.path.join(REPO, "dev", "oc-validate.py"),
                             lifted, plan], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-        res["valid"] = v.returncode == 0
+        res["valid"] = v.returncode == 0 and b"Plan valid" in v.stdout
         if not res["valid"]:
             sys.stderr.write("INVALID PLAN: %s %s %s\n" % (cname, dom, name))
     if os.path.exists(plan):

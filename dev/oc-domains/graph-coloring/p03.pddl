@@ -1,0 +1,28 @@
+;; generate.py graph-coloring --seed 3014 --vertices 8 --density 0.3 --precolored 0
+(define (problem graph-coloring-p03)
+  (:domain graph-coloring)
+  (:objects
+    v1 v2 v3 v4 v5 v6 v7 v8 - vertex
+  )
+  (:init
+    (= (total-cost) 0)
+    (EDGE v1 v2)
+    (EDGE v2 v1)
+    (EDGE v1 v5)
+    (EDGE v5 v1)
+    (EDGE v1 v8)
+    (EDGE v8 v1)
+    (EDGE v2 v5)
+    (EDGE v5 v2)
+    (EDGE v2 v6)
+    (EDGE v6 v2)
+    (EDGE v2 v7)
+    (EDGE v7 v2)
+    (EDGE v4 v5)
+    (EDGE v5 v4)
+    (EDGE v4 v7)
+    (EDGE v7 v4)
+  )
+  (:goal (forall (?v - vertex) (painted ?v)))
+  (:metric minimize (total-cost))
+)

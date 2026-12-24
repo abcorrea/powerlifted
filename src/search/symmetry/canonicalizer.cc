@@ -1,5 +1,7 @@
 #include "canonicalizer.h"
 
+#include "garbage.h"
+
 #include "../action.h"
 #include "../action_schema.h"
 #include "../options.h"
@@ -23,6 +25,7 @@ struct Statistics {
     long renamed = 0;              // ... whose renaming is not the identity
     long with_dead = 0;            // ... that contain dead objects
     long dead_objects = 0;         // total number of dropped dead objects
+    long garbage_atoms = 0;        // birth atoms dropped with garbage objects
     long refinement_ties = 0;      // ... where colour refinement leaves ties
     long tied_objects = 0;         // objects in non-singleton cells (summed)
     long ir_nodes = 0;             // individualization steps
@@ -49,7 +52,7 @@ const uint64_t INDIVIDUALIZED_TAG = 0x5851f42d4c957f2dULL;
 
 bool canonical_enabled()
 {
-    static const bool enabled = Options::param_bool("sym-canonical", false);
+    static const bool enabled = Options::param_bool("sym-canonical", false) || gc_enabled();
     return enabled;
 }
 
@@ -69,6 +72,15 @@ Canonicalizer::Canonicalizer(int num_original_objects)
       leaves(0),
       leaves_differ(false)
 {
+}
+
+Canonicalizer::Canonicalizer(const Task &task) : Canonicalizer(int(task.objects.size()))
+{
+    if (gc_enabled()) {
+        auto analysis = make_shared<GarbageAnalysis>(task);
+        if (analysis->any_collectable())
+            garbage = analysis;
+    }
 }
 
 int Canonicalizer::count_classes(const vector<uint64_t> &col)
@@ -250,7 +262,18 @@ bool Canonicalizer::compute(const DBState &state)
 
     atoms.clear();
     renaming.assign(k, -1);  // temporarily: -2 marks live objects
+    if (garbage)
+        birth_mask.assign(k, 0);
     for (const Relation &r : state.get_relations()) {
+        const int bit = garbage ? garbage->birth_bit(r.predicate_symbol) : -1;
+        if (bit >= 0) {
+            // Birth atoms do not keep an object alive; they are added below
+            // for the objects that are not garbage.
+            for (const GroundAtom &t : r.tuples)
+                if (t[0] >= n)
+                    birth_mask[t[0] - n] |= uint64_t(1) << bit;
+            continue;
+        }
         for (const GroundAtom &t : r.tuples) {
             bool dynamic = false;
             for (int a : t) {
@@ -261,6 +284,26 @@ bool Canonicalizer::compute(const DBState &state)
             }
             if (dynamic)
                 atoms.push_back({r.predicate_symbol, &t});
+        }
+    }
+    if (garbage) {
+        // A dead object (only birth atoms) stays unless its birth set is
+        // collectable; the birth atoms of all remaining objects count.
+        for (int o = 0; o < k; ++o)
+            if (renaming[o] != -2 && birth_mask[o] != 0 &&
+                !garbage->is_collectable(birth_mask[o]))
+                renaming[o] = -2;
+        for (const Relation &r : state.get_relations()) {
+            if (garbage->birth_bit(r.predicate_symbol) < 0)
+                continue;
+            for (const GroundAtom &t : r.tuples) {
+                if (t[0] < n)
+                    continue;
+                if (renaming[t[0] - n] == -2)
+                    atoms.push_back({r.predicate_symbol, &t});
+                else
+                    ++stats.garbage_atoms;
+            }
         }
     }
     live.clear();
@@ -317,9 +360,13 @@ DBState Canonicalizer::apply(const DBState &state) const
         tuples.reserve(r.tuples.size());
         for (const GroundAtom &t : r.tuples) {
             GroundAtom renamed(t);
-            for (size_t i = 0; i < renamed.size(); ++i)
+            bool dropped = false;
+            for (size_t i = 0; i < renamed.size(); ++i) {
                 renamed[i] = rename(renamed[i]);
-            tuples.insert(std::move(renamed));
+                dropped = dropped || renamed[i] < 0;
+            }
+            if (!dropped)  // atoms of garbage objects disappear
+                tuples.insert(std::move(renamed));
         }
         relations.emplace_back(r.predicate_symbol, std::move(tuples));
     }
@@ -331,8 +378,7 @@ vector<LiftedOperatorId> decanonicalize_plan(const vector<LiftedOperatorId> &pla
                                              const Task &task,
                                              SuccessorGenerator &generator)
 {
-    const int n = int(task.objects.size());
-    Canonicalizer canonicalizer(n);
+    Canonicalizer canonicalizer(task);
     vector<LiftedOperatorId> real_plan;
     DBState canonical = task.initial_state;
     if (canonicalizer.compute(canonical))
@@ -424,6 +470,9 @@ void print_statistics()
     cout << "Symmetry: states renamed: " << stats.renamed << endl;
     cout << "Symmetry: states with dead objects: " << stats.with_dead << endl;
     cout << "Symmetry: dead objects dropped: " << stats.dead_objects << endl;
+    if (gc_enabled())
+        cout << "Symmetry: birth atoms of garbage objects dropped: " << stats.garbage_atoms
+             << endl;
     cout << "Symmetry: states with ties after refinement: " << stats.refinement_ties << endl;
     cout << "Symmetry: tied objects after refinement: " << stats.tied_objects << endl;
     cout << "Symmetry: individualizations: " << stats.ir_nodes << endl;

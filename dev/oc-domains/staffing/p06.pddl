@@ -1,0 +1,36 @@
+;; generate.py staffing --seed 6008 --tasks 8 --skills 4 --max_req 2 --prereq 0.2 --cap 3
+(define (problem staffing-p06)
+  (:domain staffing)
+  (:objects
+    t1 t2 t3 t4 t5 t6 t7 t8 - task
+    sk1 sk2 sk3 sk4 - skill
+    k0 k1 k2 k3 - count
+  )
+  (:init
+    (= (total-cost) 0)
+    (PRED k1 k0)
+    (PRED k2 k1)
+    (PRED k3 k2)
+    (SPECIALIST-CAPACITY k3)
+    (GENERALIST-CAPACITY k2)
+    (REQUIRES t1 sk4)
+    (REQUIRES t2 sk3)
+    (REQUIRES t2 sk4)
+    (REQUIRES t3 sk3)
+    (REQUIRES t4 sk1)
+    (REQUIRES t5 sk2)
+    (REQUIRES t5 sk4)
+    (REQUIRES t6 sk4)
+    (REQUIRES t6 sk2)
+    (REQUIRES t7 sk3)
+    (REQUIRES t7 sk1)
+    (REQUIRES t8 sk4)
+    (PREREQ t2 t7)
+    (PREREQ t3 t8)
+    (PREREQ t5 t7)
+    (PREREQ t6 t7)
+    (PREREQ t7 t8)
+  )
+  (:goal (forall (?t - task) (done ?t)))
+  (:metric minimize (total-cost))
+)

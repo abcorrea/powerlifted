@@ -11,6 +11,7 @@
 #include "successor_generators/fresh_object_pruning.h"
 #include "successor_generators/successor_generator_factory.h"
 #include "symmetry/canonicalizer.h"
+#include "symmetry/garbage.h"
 #include "utils/system.h"
 
 #include <iostream>
@@ -104,6 +105,9 @@ int main(int argc, char *argv[])
             exit_with(utils::ExitCode::SEARCH_UNSUPPORTED);
         }
     }
+
+    if (symmetry::gc_enabled() && task.has_object_creation())
+        symmetry::GarbageAnalysis(task).dump(task);
 
     cout << "IMPORTANT: Assuming that negative effects are always listed first. "
             "(This is guaranteed by the default translator.)"
