@@ -52,13 +52,16 @@ int FFHeuristic::compute_heuristic(const DBState &s, const Task &task) {
 
     //grounder.print_statistics(datalog);
 
+    static const int create_penalty = Options::param_int("p2-create-penalty", 0);
     int ff_cost = 0;
 
     std::sort(pi_ff.begin(), pi_ff.end());
     pi_ff.erase(std::unique(pi_ff.begin(), pi_ff.end()), pi_ff.end());
 
     for (const auto &action : pi_ff) {
-        ff_cost += task.get_action_schema_by_index(action.first).get_cost();
+        const ActionSchema &schema = task.get_action_schema_by_index(action.first);
+        ff_cost += schema.get_cost();
+        if (!schema.get_fresh_variables().empty()) ff_cost += create_penalty;
     }
     static const bool dump_rp = Options::param_bool("p2-dump-rp");
     static int dumps = 0;
