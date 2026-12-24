@@ -518,6 +518,39 @@ AXIOM_PLAN_TESTS = [
             ('bfs', 'blind', 'yannakakis'): ['--param', 'sym-validate=1'],
         },
     },
+    {
+        # Width-based search with novelty measures that abstract created
+        # objects (--param nov-oc=..., novelty/object_creation_novelty.h):
+        # signature, counting + partition, tie-breaking evaluator, and the
+        # combination with the symmetry reduction. Plans are replayed by the
+        # planner.
+        'instance': 'domains/object-creation-symmetry/prob01.pddl',
+        'label': 'object-creation-novelty-01',
+        'cost': 9,
+        'validate': False,
+        'configs': [('bfws1', 'goalcount', 'yannakakis'),
+                    ('bfws2', 'goalcount', 'yannakakis'),
+                    ('bfws1', 'goalcount', 'full_reducer'),
+                    ('bfws2', 'goalcount', 'full_reducer'),
+                    ('bfws1', 'goalcount', 'join')],
+        'required_output': ['Plan validation: OK', 'Object-creation novelty: variant='],
+        'extra_args_by_config': {
+            ('bfws1', 'goalcount', 'yannakakis'):
+                ['--param', 'sym-validate=1', '--param', 'nov-oc=sig'],
+            ('bfws2', 'goalcount', 'yannakakis'):
+                ['--param', 'sym-validate=1', '--param', 'nov-oc=class',
+                 '--param', 'nov-oc-count=2', '--param', 'nov-oc-part=classes'],
+            ('bfws1', 'goalcount', 'full_reducer'):
+                ['--param', 'sym-canonical=1', '--param', 'nov-oc=skip',
+                 '--param', 'nov-oc-tiebreak=sig'],
+            ('bfws2', 'goalcount', 'full_reducer'):
+                ['--param', 'sym-canonical=1', '--param', 'nov-oc=sig',
+                 '--param', 'nov-oc-sig-atoms=single'],
+            ('bfws1', 'goalcount', 'join'):
+                ['--param', 'sym-validate=1', '--param', 'nov-oc=class',
+                 '--param', 'nov-oc-class=schema'],
+        },
+    },
 ]
 
 # The IPC derived-predicate domains that fall inside the supported fragment

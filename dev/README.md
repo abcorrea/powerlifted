@@ -29,6 +29,10 @@ correctness regressions quickly before running larger experiments elsewhere.
 4. Novelty / width-based smoke tests.
    These tests evaluate `bfws1`, `bfws1-rx`, `alt-bfws1`, and `dq-bfws1-rx`,
    including the novelty-related command-line flags.
+   `object-creation-novelty-01` covers the novelty measures that abstract
+   created objects (`--param nov-oc=skip|plain|class|rank|sig`, documented in
+   `src/search/novelty/object_creation_novelty.h`), alone and combined with
+   the symmetry reduction.
 5. Axiom (derived predicate) tests.
    The `axioms-*` domains cover recursion, multiple strata, existential body
    variables, constants and inequalities in axiom bodies, disjunctive and
