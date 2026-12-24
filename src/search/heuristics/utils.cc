@@ -1,4 +1,5 @@
 #include "utils.h"
+#include "../options.h"
 
 datalog::Datalog initialize_datalog(const Task &task,
                                     datalog::AnnotationGenerator annotation_generator,
@@ -16,7 +17,7 @@ datalog::Datalog initialize_datalog(const Task &task,
     if (opts.get_rename_vars())
         dl.rename_variables();
 
-    if (opts.get_collapse_predicates())
+    if (opts.get_collapse_predicates() && !Options::param_bool("p2-no-collapse"))
         while (dl.remove_duplicate_rules());
 
     // These transformations are always done too.

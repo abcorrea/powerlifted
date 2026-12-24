@@ -3,6 +3,8 @@
 #include "utils.h"
 
 #include "../datalog/datalog.h"
+#include "../datalog/skolem.h"
+#include "../options.h"
 
 #include "../datalog/annotations/annotation.h"
 
@@ -58,7 +60,28 @@ int FFHeuristic::compute_heuristic(const DBState &s, const Task &task) {
     for (const auto &action : pi_ff) {
         ff_cost += task.get_action_schema_by_index(action.first).get_cost();
     }
+    static const bool dump_rp = Options::param_bool("p2-dump-rp");
+    static int dumps = 0;
+    if (dump_rp && dumps++ < Options::param_int("p2-dump-rp-n", 1)) {
+        for (const auto &action : pi_ff) {
+            std::cout << "RP " << task.get_action_schema_by_index(action.first).get_name();
+            for (int o : action.second)
+                std::cout << ' ' << (datalog::Skolem::is_skolem(o) ? datalog::Skolem::name(o, task)
+                                     : o < int(task.objects.size()) ? task.objects[o].get_name()
+                                     : "new" + std::to_string(o));
+            std::cout << " [" << task.get_action_schema_by_index(action.first).get_cost() << "]\n";
+        }
+    }
 
+    if (dump_rp && dumps <= 1 && Options::param_bool("p2-dump-facts")) {
+        for (const auto &f : datalog.get_facts()) {
+            std::cout << "FACT c=" << f.get_cost() << " ";
+            datalog.output_fact(f);
+            std::cout << "\n";
+        }
+        datalog.output_rules();
+        for (const auto &r : datalog.get_rules()) { std::cout << "VT rule " << r->get_index() << " ann=" << r->has_annotation() << "\n"; r->output_variable_table(); }
+    }
     // ground() itself truncates the facts to the persistent base.
     for (const auto &r : datalog.get_rules())
         r->clean_up();
