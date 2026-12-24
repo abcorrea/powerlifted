@@ -65,6 +65,7 @@ set(SEARCH_ENGINE_SOURCES
         search_engines/greedy_best_first_search.cc
         search_engines/lazy_search.cc
         search_engines/nodes.cc
+        search_engines/portfolio_search.cc
         search_engines/search.cc
         search_engines/search_factory.cc
         search_engines/search_space.cc

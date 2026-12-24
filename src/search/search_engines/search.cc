@@ -10,6 +10,8 @@
 
 using namespace std;
 
+double SearchBase::deadline = -1;
+
 bool SearchBase::is_useful_operator(const Task &task, const DBState &state,
                                     const vector<vector<GroundAtom>> &useful_atoms) {
 

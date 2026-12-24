@@ -3,7 +3,9 @@
 #include "search.h"
 #include "utils.h"
 
+#include "../datalog/skolem.h"
 #include "../heuristics/heuristic_factory.h"
+#include "../novelty/oc_novelty_tracker.h"
 
 #include "../successor_generators/successor_generator.h"
 
@@ -108,7 +110,26 @@ utils::ExitCode AlternatedBFWS<PackedStateT>::search(const Task &task,
     int gc_h0 = gc.compute_heuristic(task.initial_state, task);
 
     int unachieved_atoms_s0 = 0;
-    int novelty_value = novelty_evaluator.compute_novelty(task, task.initial_state, gc_h0, unachieved_atoms_s0);
+
+    // Object creation: novelty over abstractions of created objects
+    // ("--param nov-oc=..."), preferred operators that create an object of
+    // the relaxed plan, dead-end detection, and the relevant-atom counter of
+    // the initial state.
+    const bool oc_task = task.has_object_creation();
+    std::unique_ptr<OCNoveltyTracker> oc_novelty;
+    if (oc_task && OCNoveltyTracker::is_enabled()) {
+        oc_novelty = std::make_unique<OCNoveltyTracker>(task, width);
+        oc_novelty->set_sequence(root_node.state_id.id(), oc_novelty->root_sequence());
+    }
+    if (oc_task)
+        unachieved_atoms_s0 = atom_counter.count_unachieved_atoms(task.initial_state, task);
+
+    int novelty_value;
+    if (oc_novelty)
+        novelty_value = oc_novelty->evaluate(task.initial_state, oc_novelty->root_sequence(),
+                                             gc_h0, unachieved_atoms_s0);
+    else
+        novelty_value = novelty_evaluator.compute_novelty(task, task.initial_state, gc_h0, unachieved_atoms_s0);
 
     statistics.inc_evaluations();
     cout << "Initial heuristic value " << heuristic_layer << endl;
@@ -136,12 +157,25 @@ utils::ExitCode AlternatedBFWS<PackedStateT>::search(const Task &task,
             continue;
         }
         node.close();
+        if (time_up()) {
+            print_no_solution_found(timer_start);
+            return utils::ExitCode::SEARCH_UNSOLVED_INCOMPLETE;
+        }
         statistics.inc_expanded();
 
         assert(sid.id() >= 0 && (unsigned) sid.id() < space.size());
         DBState state = packer.unpack(space.get_state(sid));
+        int oc_sequence_parent = oc_novelty ? oc_novelty->sequence_of(sid.id()) : 0;
 
         int h = delete_free_h->compute_heuristic(state, task);
+        if (oc_task && h == UNSOLVABLE_STATE) {
+            // The Skolem relaxation over-approximates reachability, so an
+            // infinite value is a real dead end.
+            statistics.inc_dead_ends();
+            statistics.inc_pruned_states();
+            node.mark_as_unsolvable();
+            continue;
+        }
         statistics.report_f_value_progress(g+h);
         node.update_h(h);
 
@@ -166,13 +200,27 @@ utils::ExitCode AlternatedBFWS<PackedStateT>::search(const Task &task,
             DBState s = generator.generate_successor(op_id, action, state);
 
             bool is_preferred = is_useful_operator(task, s, delete_free_h->get_useful_atoms());
+            if (!is_preferred && oc_task)
+                is_preferred = datalog::Skolem::achieves_useful_atom(
+                    task, s, op_id, delete_free_h->get_useful_atoms());
             int dist = g + action.get_cost();
             int unsatisfied_goals = gc.compute_heuristic(s, task);
             int unsatisfied_relevant_atoms = 0;
 
             unsatisfied_relevant_atoms = atom_counter.count_unachieved_atoms(s, task);
 
-            if (!full_novelty_check and (unsatisfied_goals == unsatisfied_goal_parent) and (unsatisfied_relevant_atoms == unsatisfied_relevant_atoms_parent)) {
+            int oc_sequence = 0;
+            if (oc_novelty) {
+                oc_sequence = oc_novelty->child_sequence(oc_sequence_parent, action);
+                bool lazy_check = !full_novelty_check
+                    and (unsatisfied_goals == unsatisfied_goal_parent)
+                    and (unsatisfied_relevant_atoms == unsatisfied_relevant_atoms_parent)
+                    and action.get_fresh_variables().empty();
+                novelty_value = oc_novelty->evaluate(
+                    s, oc_sequence, unsatisfied_goals, unsatisfied_relevant_atoms,
+                    lazy_check ? &generator.get_added_atoms() : nullptr);
+            }
+            else if (!full_novelty_check and (unsatisfied_goals == unsatisfied_goal_parent) and (unsatisfied_relevant_atoms == unsatisfied_relevant_atoms_parent)) {
                 novelty_value = novelty_evaluator.compute_novelty_from_operator(task,
                                                                                 s,
                                                                                 unsatisfied_goals,
@@ -191,6 +239,7 @@ utils::ExitCode AlternatedBFWS<PackedStateT>::search(const Task &task,
             statistics.inc_evaluated_states();
 
             auto& child_node = space.insert_or_get_previous_node(packer.pack(s), op_id, node.state_id);
+            if (oc_novelty) oc_novelty->set_sequence(child_node.state_id.id(), oc_sequence);
             if (child_node.status==SearchNode::Status::NEW) {
                 // Inserted for the first time in the map
                 child_node.open(dist, h);

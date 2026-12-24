@@ -100,6 +100,10 @@ utils::ExitCode LazySearch<PackedStateT>::search(const Task &task,
             continue;
         }
         node.close();
+        if (time_up()) {
+            print_no_solution_found(timer_start);
+            return utils::ExitCode::SEARCH_UNSOLVED_INCOMPLETE;
+        }
         int h = heuristic.compute_heuristic(state, task);
         statistics.inc_evaluations();
         statistics.inc_evaluated_states();
