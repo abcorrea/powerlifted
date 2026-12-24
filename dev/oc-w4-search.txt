@@ -1,0 +1,137 @@
+Creation-aware search engines (W4): results on the object-creation benchmarks
+==============================================================================
+
+Code:   src/search/search_engines/creation_aware_search.{h,cc}   (engines)
+        src/search/successor_generators/fresh_object_pruning.{h,cc} (pruning)
+Tests:  dev/domains/object-creation-search/, dev/run-tests.py
+Setup:  dev/oc-bench.py, 4 jobs on 4 cores, yannakakis, 3.5 GiB, search time
+        only; 75 instances. All plans were replayed by the engine itself and
+        by dev/oc-validate.py (--validate): 0 invalid plans in all runs.
+        Runs are noisy by about +-1 instance per domain at 10s (instances
+        solved close to the limit, machine fully loaded).
+
+Configurations (search name [+ --param ...], evaluator goalcount unless noted)
+  gbfs            existing GBFS (baseline)
+  oc              oc-gbfs, no option: same expansions as gbfs (sanity check)
+  +P              --param oc_prune_fresh=1 (redundant-creation pruning)
+  ocb             ocb-gbfs: creation-bounded iterated search, bound 0,1,2,..,
+                  raised when the open list is empty; parked frontier reused
+  ocb-budget      ocb + bound also raised after 1000 (x2 per raise) expansions
+  ocb-budget20k   same with 20000
+  oct             oct-gbfs: open list ordered by (h, #created, g)
+  ocw             ocw-gbfs: (h + 1 * #created, g)
+  chg             oc-gbfs oc_key=chg: (#created, h, g)
+  ocs             ocs-gbfs: one open list per #created, round-robin
+  ocs+bound       ocs + oc_bound=0
+  ocs-bias        ocs-gbfs-bias: list c served half as often as list c-1
+  ocd             ocd-gbfs: creating successors deferred; the deferred entry
+                  is queued behind all regular entries with the same h
+  ocd-stall       ocd-gbfs-stall: deferred entries served after 1000
+                  expansions without a new best h (patience halves)
+  ocd-stall100    same with 100
+  ocd-empty       ocd-gbfs-empty: deferred entries served only when the open
+                  list is empty
+  +any            --param oc_anytime=1: continue with cost-bound pruning
+                  until the time limit; cost = last plan
+
+10 seconds
+----------
+config           cluster   comm-ring logistics settlers  total  commonly solved*: cost / expansions
+gbfs             4/20      2/15      5/20      4/20      15     232 / 155103
+oc               4/20      2/15      5/20      4/20      15     232 / 155103
+gbfs+P           4/20      2/15      6/20      4/20      16     232 / 116084
+ocb              6/20      6/15      15/20     4/20      31     325 / 47908
+ocb+P            7/20      6/15      15/20     4/20      32     325 / 47908
+ocb-budget       4/20      5/15      10/20     4/20      23     325 / 75020
+ocb-budget20k    5/20      6/15      14/20     4/20      29     325 / 47908
+oct              5/20      6/15      13/20     4/20      28     325 / 47908
+ocw              5/20      6/15      14/20     4/20      29     325 / 47908
+chg              5/20      6/15      14/20     4/20      29     325 / 47908
+ocs              1/20      2/15      4/20      4/20      11     n/a
+ocs+P            1/20      2/15      7/20      4/20      14     n/a
+ocs+bound        6/20      6/15      13/20     4/20      29     325 / 47908
+ocs-bias         5/20      6/15      12/20     4/20      27     232 / 76426
+ocs-bias+P       4/20      6/15      12/20     4/20      26     232 / 76293
+ocd              5/20      6/15      15/20     4/20      30     325 / 47874
+ocd+P            6/20      6/15      13/20     4/20      29     325 / 47874
+ocd-stall        4/20      5/15      10/20     4/20      23     325 / 140884
+ocd-stall100     4/20      2/15      6/20      4/20      16     232 / 213130
+ocd-empty        7/20      6/15      13/20     4/20      30     325 / 47874
+ocd-empty+P      6/20      6/15      14/20     4/20      30     325 / 47874
+gbfs+any         4/20      2/15      5/20      4/20      15     221 / -
+ocb+any          6/20      6/15      13/20     4/20      29     221 / -
+ocb+P+any        5/20      6/15      14/20     4/20      29     221 / -
+ocd-empty+P+any  5/20      6/15      14/20     4/20      29     221 / -
+* the 15 instances solved by gbfs, ocb, oct, ocs-bias, ocd and ocd-empty.
+(The baseline file dev/oc-baseline-10s.txt has gbfs at 16; here it lost
+logistics p10, which it solves in about 6s on an idle machine.)
+
+60 seconds
+----------
+config           cluster   comm-ring logistics settlers  total  commonly solved*: cost / expansions
+gbfs             4/20      2/15      6/20      4/20      16     259 / 284453
+gbfs+P           4/20      2/15      6/20      4/20      16     259 / 175688
+ocb              8/20      7/15      17/20     4/20      36     353 / 48053
+ocb+P            10/20     7/15      17/20     4/20      38     353 / 48053
+oct              10/20     7/15      17/20     4/20      38     353 / 48053
+ocs-bias         7/20      7/15      16/20     4/20      34     260 / 76709
+ocd              11/20     7/15      17/20     4/20      39     353 / 48020
+ocd-empty        11/20     7/15      17/20     4/20      39     353 / 48020
+ocb+P+any        11/20     7/15      17/20     4/20      39     247 / -
+* the 16 instances solved by all configurations.
+Anytime at 60s on the 38 instances solved by ocb+P: first plan 2095,
+last plan 1949 (-7%).
+Every instance solved by any configuration at 60s is solved by ocd (39).
+
+With the delete-relaxation heuristic ff (added by W1 on this branch)
+---------------------------------------------------------------------
+10 seconds
+config           cluster   comm-ring logistics settlers  total  commonly solved (15): cost / expansions
+gbfs-ff          4/20      2/15      6/20      4/20      16     228 / 582
+ocb-ff           10/20     4/15      10/20     3/20      27     314 / 815
+ocb+P-ff         10/20     4/15      10/20     3/20      27     314 / 815
+ocd-empty-ff     11/20     6/15      10/20     4/20      31     314 / 821
+60 seconds
+config           cluster   comm-ring logistics settlers  total  commonly solved (21): cost / expansions
+gbfs-ff          5/20      3/15      9/20      5/20      22     425 / 13147
+ocd-empty-ff     18/20     7/15      13/20     4/20      42     498 / 1455
+ocb+P-ff         18/20     6/15      11/20     4/20      39     498 / 1447
+Union of ocd (goalcount) and ocd-empty-ff at 60s: 46/75. ff is the better
+evaluator in cluster-management (18 vs 11), goalcount in logistics (17 vs
+13, ff evaluations are slow there).
+
+With duplicate detection modulo renaming (W3, --param sym-canonical=1), 10s
+  ocd-empty+sym       7/20  6/15  14/20  4/20   31   (ocd-empty: 30)
+  ocd-empty+sym, ff   9/20  6/15  10/20  3/20   28   (ocd-empty-ff: 31)
+
+Observations
+------------
+- Not creating objects before it is necessary is the whole effect: every
+  variant that expands the states with fewer created objects first (ocb,
+  chg, oct, ocw, ocd, ocd-empty) more than doubles the coverage of gbfs
+  (16 -> 36..39 at 60s) and needs about 6x fewer expansions on the commonly
+  solved instances. Their differences are within noise at 10s; at 60s the
+  deferred variants are ahead by one instance in cluster-management.
+- Plan cost gets worse on some instances (commonly solved: 259 -> 353),
+  almost all of it from logistics p02 (12 -> 105): with one truck the greedy
+  search takes a long detour where a second truck (cost 2) is cheaper. The
+  anytime mode repairs this on small instances (p02: 105 -> 12 in 2s; the
+  commonly solved set ends at 247 < 259) but improves little on large ones.
+  ocs-bias keeps the plan quality of gbfs (260) with 34 solved.
+- Soft control is weaker than hard control: the expansion budget for the
+  bound (ocb-budget) and the stall-based deferral (ocd-stall) lose coverage
+  the more eagerly they create (ocd-stall100 = gbfs).
+- Round-robin over the creation layers (ocs) is worse than gbfs: every layer
+  gets the same share, so the search keeps working on layers with many
+  objects, whose states are large and have many successors.
+- Redundant-creation pruning alone helps gbfs moderately (40% fewer
+  expansions, +1 instance at 10s) and is neutral for the bounded/deferred
+  engines, which rarely reach states with redundant fresh objects. It never
+  changed a plan cost; bfs returns the same optimal cost with and without
+  it on the small instances of all four domains (logistics p01/p02, cluster
+  p01, comm-ring zero-sum and neg-prod-cancellation, settlers p07), with up
+  to 11x fewer states (logistics p02: 72837 -> 6663 registered states). It
+  does not apply to settlers (creation consumes resources there).
+- The effect carries over to ff and is larger there: 22 -> 42 at 60s.
+- Settlers is unaffected by everything here (4/20 for all): creation is
+  rarely applicable there, the bottleneck is the heuristic.

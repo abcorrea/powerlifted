@@ -9,6 +9,7 @@
 #include "../heuristics/heuristic.h"
 #include "../states/sparse_states.h"
 #include "../successor_generators/successor_generator.h"
+#include "../symmetry/canonicalizer.h"
 #include "../utils/string_utils.h"
 #include "../utils/timer.h"
 
@@ -447,6 +448,11 @@ utils::ExitCode CreationAwareSearch<PackedStateT>::search(const Task &task,
 
         if (task.is_goal(state)) {
             auto plan = space.extract_plan(node);
+            // With duplicate detection modulo renaming of created objects
+            // (--param sym-canonical=1) the stored operators refer to
+            // canonical object names and must be translated back.
+            if (symmetry::canonical_enabled() && task.has_object_creation())
+                plan = symmetry::decanonicalize_plan(plan, task, generator);
             int cost = 0;
             for (const LiftedOperatorId &op : plan)
                 cost += task.get_action_schema_by_index(op.get_index()).get_cost();
