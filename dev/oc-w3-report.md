@@ -32,7 +32,6 @@ Tie-break rows use `nov-oc-sig-atoms=single`; count=2 never differed from count=
 | bfws2 skip (= new default) | 4 (99) | 9 (74) | 6 (99) | 5 (103) | 24 |
 | bfws2 class | 5 (121) | 7 (37) | 5 (73) | 6 (194) | 23 |
 | bfws2 sig | 15 (443) | 2 (5) | 16 (1429) | 5 (103) | 38 |
-| iw1 sig / iw2 class | | | | | 10 / 10 |
 | **bfws2 skip + tiebreak sig** | 17 (586) | 9 (74) | 15 (1043) | 6 (158) | **47** |
 | bfws2 class + tiebreak sig | 17 (583) | 6 (26) | 11 (356) | 10 (534) | 44 |
 | bfws1 sig + tiebreak skip (w2) | 18 | 4 | 16 | 5 | 43 |
@@ -64,7 +63,7 @@ Novelty only orders and prunes; state generation and duplicate detection are unt
 ## What did not
 
 - Placeholder (a), counting (b) and rank (c) alone give nothing over skip. rank == plain == the old behaviour is the worst: every creation is novel. Partitioning by #created (d) is neutral with class and harmful with sig (42 -> 36).
-- IW prunes too much (10/75); with rank/plain it does not terminate.
+- IW prunes too much (10/75).
 - Settlers barely moves (5-6) except bfws2 class + tiebreak sig (10 at 10s; not run at 60s). Comm-ring is capped at 10.
 - Bug hit and fixed: the tie-break evaluator segfaulted with tracked classes, and my first tie-break numbers were wrong because crashes counted as unsolved. Every tie-break number above is from the fixed build. `oc-bench.py` does not flag exit code -11; worth adding.
 
