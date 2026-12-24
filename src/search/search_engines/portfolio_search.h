@@ -48,7 +48,7 @@ public:
     void print_statistics() const override;
 
     static const std::vector<Component> &components();
-    static const char *default_schedule() { return "bfws2-sig:0.75,bfws2-class-sig:1"; }
+    static const char *default_schedule() { return "alt-bfws2-add:0.1,bfws2-sig:0.65,bfws2-class-sig:1"; }
 
 private:
     Options options;
