@@ -26,10 +26,8 @@ Tie-break rows use `nov-oc-sig-atoms=single`; count=2 never differed from count=
 | bfws1 old = plain = rank | 0 | 4 (14) | 0 | 5 (103) | 9 |
 | bfws1 skip (= new default) | 4 (99) | 5 (20) | 6 (99) | 5 (103) | 20 |
 | bfws1 class | 4 (99) | 5 (20) | 5 (72) | 5 (103) | 19 |
-| bfws1 class part=created | 4 (99) | 5 (20) | 6 (99) | 5 (103) | 20 |
 | bfws1 sig | 19 (725) | 2 (5) | 16 (1429) | 5 (103) | 42 |
 | bfws1 sig single | 19 (725) | 3 (9) | 16 (1429) | 5 (103) | 43 (41 on a rerun) |
-| bfws1 sig part=created | 14 | 2 | 15 | 5 | 36 |
 | bfws1 sig count=2 / class=schema | | | | | 40 / 40 |
 | bfws2 skip (= new default) | 4 (99) | 9 (74) | 6 (99) | 5 (103) | 24 |
 | bfws2 class | 5 (121) | 7 (37) | 5 (73) | 6 (194) | 23 |
@@ -38,7 +36,6 @@ Tie-break rows use `nov-oc-sig-atoms=single`; count=2 never differed from count=
 | **bfws2 skip + tiebreak sig** | 17 (586) | 9 (74) | 15 (1043) | 6 (158) | **47** |
 | bfws2 class + tiebreak sig | 17 (583) | 6 (26) | 11 (356) | 10 (534) | 44 |
 | bfws1 sig + tiebreak skip (w2) | 18 | 4 | 16 | 5 | 43 |
-| bfws1 skip + tiebreak sig | 17 | 4 | 16 | 5 | 42 |
 | bfws1 sig single + sym-canonical | 17 | 3 | 16 | 5 | 41 |
 
 Two cluster instances sit at the 10s limit, so sig rows vary by +-2 between runs.
@@ -53,7 +50,7 @@ Two cluster instances sit at the 10s limit, so sig rows vary by +-2 between runs
 | bfws1 sig single | 20 (807) | 4 (14) | 19 (2659) | 5 (103) | 48 |
 | **bfws2 skip + tiebreak sig** | 20 (807) | 10 (91) | 18 (2431) | 6 (158) | **54** |
 
-Expansions (cost/expanded, 10s): logistics p08 gbfs 23/66428 -> sig 23/82; p10 27/129350 -> 27/64; cluster p02 25/11546 -> 25/184; p03 40/41569 -> 40/1230. Costs on commonly solved instances equal gbfs/bfs except logistics p09 (16 vs 15). On large logistics instances sig plans are long (p12 353, p14 386): quality there is poor.
+Expansions (cost/expanded, 10s): logistics p08 gbfs 23/66428 -> sig 23/82; p10 27/129350 -> 27/64; cluster p02 25/11546 -> 25/184. Costs on commonly solved instances equal gbfs/bfs except logistics p09 (16 vs 15). On large logistics instances sig plans are long (p12 353, p14 386): quality there is poor.
 
 ## Validity
 
