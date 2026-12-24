@@ -1,0 +1,169 @@
+#! /usr/bin/env python3
+"""Run planner configurations on the object-creation benchmarks.
+
+Usage:
+  dev/oc-bench.py --benchmarks PATH_TO/object-creation-benchmarks \
+      --config NAME:SEARCH:EVALUATOR[:EXTRA ARGS] [--config ...] \
+      [--time 60] [--memory 3500] [--jobs N] [--domains a,b] [--out results.json]
+
+Each config is "name:search:evaluator" optionally followed by ":" and extra
+command-line arguments (space separated) passed to powerlifted.py. The
+translation of each instance is done once and cached, so the time limit
+applies to the search component only.
+"""
+
+import argparse
+import json
+import os
+import re
+import resource
+import subprocess
+import sys
+import tempfile
+import time
+from concurrent.futures import ThreadPoolExecutor
+
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DOMAINS = ["cluster-management", "comm-ring", "logistics-company",
+           "settlers-object-creation"]
+NOT_INSTANCES = {"domain.pddl", "domain-original.pddl"}
+
+
+def instances(bench, domains):
+    for d in domains:
+        path = os.path.join(bench, d)
+        for f in sorted(os.listdir(path)):
+            if f.endswith(".pddl") and f not in NOT_INSTANCES:
+                yield d, f[:-5], os.path.join(path, "domain.pddl"), os.path.join(path, f)
+
+
+def translate(workdir, dom, name, domain, problem):
+    out = os.path.join(workdir, "%s-%s.lifted" % (dom, name))
+    if not os.path.exists(out):
+        cmd = [sys.executable, os.path.join(REPO, "src", "translator", "translate.py"),
+               domain, problem, "--output-file", out]
+        r = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        if r.returncode != 0 or not os.path.exists(out):
+            # Fall back to the build copy of the translator.
+            cmd[1] = os.path.join(REPO, "builds", "release", "translator", "translate.py")
+            r = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    return out if os.path.exists(out) else None
+
+
+def grab(pattern, text, cast=float):
+    m = re.findall(pattern, text)
+    return cast(m[-1]) if m else None
+
+
+def run_one(args, workdir, config, inst):
+    cname, search, evaluator, extra = config
+    dom, name, domain, problem = inst
+    lifted = translate(workdir, dom, name, domain, problem)
+    res = {"config": cname, "domain": dom, "instance": name, "solved": False}
+    if lifted is None:
+        res["error"] = "translate"
+        return res
+    plan = os.path.join(workdir, "plan-%s-%s-%s" % (cname, dom, name))
+    cmd = [os.path.join(REPO, "builds", "release", "search", "search"),
+           "-f", lifted, "-s", search, "-e", evaluator, "-g", args.generator,
+           "--seed", "1", "--plan-file", plan] + extra
+
+    def limits():
+        mem = args.memory * 1024 * 1024
+        resource.setrlimit(resource.RLIMIT_AS, (mem, mem))
+        resource.setrlimit(resource.RLIMIT_CPU, (args.time, args.time + 2))
+
+    start = time.time()
+    try:
+        r = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                           preexec_fn=limits, timeout=args.time * 3 + 30)
+        out = r.stdout.decode(errors="replace")
+        code = r.returncode
+    except subprocess.TimeoutExpired as e:
+        out = (e.stdout or b"").decode(errors="replace")
+        code = -9
+    res["wall"] = round(time.time() - start, 2)
+    res["code"] = code
+    res["solved"] = "Solution found." in out
+    res["cost"] = grab(r"Total plan cost: (\d+)", out, int)
+    res["length"] = grab(r"Plan length: (\d+)", out, int)
+    res["expanded"] = grab(r"Expanded (\d+) state", out, int)
+    res["generated"] = grab(r"Generated (\d+) state", out, int)
+    res["time"] = grab(r"Total time: ([\d.e+-]+)", out)
+    res["h0"] = grab(r"Initial heuristic value (\d+)", out, int)
+    if not res["solved"]:
+        res["tail"] = out[-300:]
+    if os.path.exists(plan):
+        os.remove(plan)
+    # Stream one line per finished run so partial results survive a kill.
+    sys.stderr.write("%s %s %s: %s\n" % (
+        cname, dom, name,
+        "cost=%s exp=%s t=%s" % (res["cost"], res["expanded"], res["time"])
+        if res["solved"] else "unsolved"))
+    sys.stderr.flush()
+    if args.out:
+        with open(args.out + ".jsonl", "a") as f:
+            f.write(json.dumps(res) + "\n")
+    return res
+
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument("--benchmarks", required=True)
+    p.add_argument("--config", action="append", required=True)
+    p.add_argument("--time", type=int, default=60)
+    p.add_argument("--memory", type=int, default=3500, help="MiB")
+    p.add_argument("--jobs", type=int, default=max(1, (os.cpu_count() or 2) - 1))
+    p.add_argument("--domains", default=",".join(DOMAINS))
+    p.add_argument("--generator", default="yannakakis")
+    p.add_argument("--out", default=None)
+    p.add_argument("--workdir", default=None)
+    args = p.parse_args()
+
+    configs = []
+    for c in args.config:
+        parts = c.split(":", 3)
+        configs.append((parts[0], parts[1], parts[2],
+                        parts[3].split() if len(parts) > 3 else []))
+    workdir = args.workdir or tempfile.mkdtemp(prefix="oc-bench-")
+    os.makedirs(workdir, exist_ok=True)
+    insts = list(instances(args.benchmarks, args.domains.split(",")))
+
+    # Translate sequentially first (cached), then run searches in parallel.
+    for inst in insts:
+        translate(workdir, *inst)
+    jobs = [(c, i) for c in configs for i in insts]
+    with ThreadPoolExecutor(args.jobs) as ex:
+        results = list(ex.map(lambda j: run_one(args, workdir, j[0], j[1]), jobs))
+
+    if args.out:
+        with open(args.out, "w") as f:
+            json.dump(results, f, indent=1)
+
+    doms = args.domains.split(",")
+    print("%-28s" % "config" + "".join("%-22s" % d[:20] for d in doms) + "total")
+    for c in configs:
+        row, tot = "%-28s" % c[0], 0
+        for d in doms:
+            rs = [r for r in results if r["config"] == c[0] and r["domain"] == d]
+            s = [r for r in rs if r["solved"]]
+            tot += len(s)
+            cost = sum(r["cost"] or 0 for r in s)
+            row += "%-22s" % ("%d/%d (c=%d)" % (len(s), len(rs), cost))
+        print(row + str(tot))
+    print()
+    print("Per-instance (cost/expanded/time; '-' = unsolved):")
+    for d, name, _, _ in insts:
+        row = "%-12s %-34s" % (d[:11], name[:33])
+        for c in configs:
+            r = next(r for r in results if r["config"] == c[0]
+                     and r["domain"] == d and r["instance"] == name)
+            if r["solved"]:
+                row += "%-26s" % ("%s/%s/%.1fs" % (r["cost"], r["expanded"], r["time"] or 0))
+            else:
+                row += "%-26s" % "-"
+        print(row)
+
+
+if __name__ == "__main__":
+    main()
