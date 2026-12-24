@@ -1,0 +1,88 @@
+Coordinator verification, 10s per instance, 4 jobs on 4 cores, yannakakis, all plans replayed by dev/oc-validate.py (0 invalid).
+P2R = lazy-po ff --param p2-constfix=1 --param p2-create-penalty=100 --param p2-defer-create=1 --param p2-eager-create=1
+P2R+p3 = P2R --param p3-gc=1 --param p3-alt=1 (on the original domains also --param sym-canonical=1)
+bfws2-skip-sig = bfws2 goalcount --param nov-oc=skip --param nov-oc-tiebreak=sig --param nov-oc-sig-atoms=single
+portfolio = p1-portfolio ff --param p1-time=10
+
+Original benchmarks (object-creation-benchmarks):
+lazy-po-ff       cluster 20/20 (c=989)  comm-ring 5/15 (c=19)    logistics 11/20 (c=422)   settlers 5/20 (c=101)   total 41
+P2R              cluster 20/20 (c=989)  comm-ring 13/15 (c=111)  logistics 14/20 (c=1045)  settlers 13/20 (c=917)  total 60
+P2R+p3           cluster 20/20 (c=989)  comm-ring 13/15 (c=111)  logistics 13/20 (c=822)   settlers 13/20 (c=917)  total 59
+config                      cluster-management    comm-ring             logistics-company     settlers-object-crea  total
+portfolio                   18/20 (c=645)         9/15 (c=74)           16/20 (c=1429)        6/20 (c=158)          49
+bfws2-skip-sig              19/20 (c=725)         9/15 (c=74)           16/20 (c=1429)        6/20 (c=158)          50
+
+dev/oc-domains, translated with --expand-goal-quantifiers:
+config                      cutting-stock         graph-coloring        relay-network         staffing              total
+lazy-po-ff                  2/15 (c=37)           12/15 (c=508)         15/15 (c=582)         15/15 (c=1000)        44
+P2R+p3                      15/15 (c=766)         5/15 (c=178)          14/15 (c=429)         15/15 (c=1143)        49
+bfws2-skip-sig              15/15 (c=788)         13/15 (c=584)         9/15 (c=134)          15/15 (c=945)         52
+portfolio                   15/15 (c=788)         13/15 (c=584)         9/15 (c=134)          15/15 (c=945)         52
+
+Unsolved runs by outcome (a crash is a bug, not a timeout):
+lazy-po-ff                  timeout=16
+P2R+p3                      timeout=11
+bfws2-skip-sig              timeout=8
+portfolio                   timeout=8
+
+Per-instance (cost/expanded/time; '-' = unsolved):
+cutting-sto  p01                               -                         16/7/0.0s                 16/7/0.0s                 16/7/0.0s                 
+cutting-sto  p02                               -                         18/13/0.0s                18/10/0.0s                18/10/0.0s                
+cutting-sto  p03                               19/64/0.0s                19/11/0.0s                19/12/0.0s                19/12/0.0s                
+cutting-sto  p04                               18/16/0.0s                18/10/0.0s                18/12/0.0s                18/12/0.0s                
+cutting-sto  p05                               -                         29/14/0.0s                29/20/0.0s                29/20/0.0s                
+cutting-sto  p06                               -                         27/17/0.0s                29/24/0.0s                29/24/0.0s                
+cutting-sto  p07                               -                         23/27/0.0s                33/25/0.0s                33/25/0.0s                
+cutting-sto  p08                               -                         38/34/0.0s                39/32/0.0s                39/32/0.0s                
+cutting-sto  p09                               -                         46/22/0.0s                52/45/0.0s                52/45/0.0s                
+cutting-sto  p10                               -                         66/277/0.4s               70/65/0.0s                70/65/0.0s                
+cutting-sto  p11                               -                         103/151/0.2s              83/77/0.0s                83/77/0.0s                
+cutting-sto  p12                               -                         66/40/0.1s                80/78/0.0s                80/78/0.0s                
+cutting-sto  p13                               -                         92/128/0.4s               103/117/0.0s              103/117/0.0s              
+cutting-sto  p14                               -                         87/75/0.3s                86/115/0.0s               86/115/0.0s               
+cutting-sto  p15                               -                         118/248/0.8s              113/151/0.0s              113/151/0.0s              
+graph-color  p01                               27/25/0.0s                27/25/0.0s                29/25/0.0s                29/25/0.0s                
+graph-color  p02                               46/130/0.0s               46/350/0.0s               46/43/0.0s                46/43/0.0s                
+graph-color  p03                               38/131/0.0s               38/2312/0.2s              38/97/0.0s                38/97/0.0s                
+graph-color  p04                               27/123/0.0s               27/5220/0.4s              27/154/0.0s               27/154/0.0s               
+graph-color  p05                               40/225/0.0s               40/15249/1.8s             40/173/0.0s               40/173/0.0s               
+graph-color  p06                               28/113/0.0s               -                         28/425/0.0s               28/425/0.0s               
+graph-color  p07                               46/519/0.1s               -                         52/472/0.1s               52/472/0.1s               
+graph-color  p08                               54/367/0.1s               -                         54/420/0.1s               54/420/0.1s               
+graph-color  p09                               32/439/0.1s               -                         32/2248/0.5s              32/2248/0.5s              
+graph-color  p10                               56/8326/1.7s              -                         68/1170/0.2s              68/1170/0.3s              
+graph-color  p11                               69/2555/1.7s              -                         57/1975/0.6s              57/1975/1.0s              
+graph-color  p12                               45/1860/1.4s              -                         43/9394/5.3s              43/9394/6.4s              
+graph-color  p13                               -                         -                         70/3901/2.1s              70/3901/3.1s              
+graph-color  p14                               -                         -                         -                         -                         
+graph-color  p15                               -                         -                         -                         -                         
+relay-netwo  p01                               1/2/0.0s                  1/2/0.0s                  1/1/0.0s                  1/1/0.0s                  
+relay-netwo  p02                               7/4/0.0s                  7/4/0.0s                  7/9/0.0s                  7/9/0.0s                  
+relay-netwo  p03                               1/2/0.0s                  1/2/0.0s                  1/1/0.0s                  1/1/0.0s                  
+relay-netwo  p04                               1/2/0.0s                  1/2/0.0s                  1/1/0.0s                  1/1/0.0s                  
+relay-netwo  p05                               21/10/0.0s                21/10/0.0s                21/28/0.0s                21/28/0.0s                
+relay-netwo  p06                               27/13/0.0s                21/11/0.0s                27/148/0.1s               27/148/0.1s               
+relay-netwo  p07                               26/18/0.0s                26/11/0.0s                26/441/0.2s               26/441/0.2s               
+relay-netwo  p08                               29/14/0.0s                29/14/0.1s                29/626/0.5s               29/626/0.4s               
+relay-netwo  p09                               21/10/0.0s                21/10/0.0s                21/281/0.2s               21/281/0.2s               
+relay-netwo  p10                               58/23/0.1s                47/21/0.3s                -                         -                         
+relay-netwo  p11                               35/20/0.0s                35/24/0.3s                -                         -                         
+relay-netwo  p12                               49/23/0.1s                43/20/0.4s                -                         -                         
+relay-netwo  p13                               97/38/0.3s                91/36/2.6s                -                         -                         
+relay-netwo  p14                               91/36/0.3s                85/34/4.9s                -                         -                         
+relay-netwo  p15                               118/47/1.3s               -                         -                         -                         
+staffing     p01                               13/9/0.0s                 13/9/0.0s                 13/7/0.0s                 13/7/0.0s                 
+staffing     p02                               23/12/0.0s                18/11/0.0s                21/11/0.0s                21/11/0.0s                
+staffing     p03                               33/43/0.0s                32/21/0.0s                26/22/0.0s                26/22/0.0s                
+staffing     p04                               32/69/0.0s                33/25/0.0s                32/31/0.0s                32/31/0.0s                
+staffing     p05                               33/34/0.0s                30/19/0.0s                33/25/0.0s                33/25/0.0s                
+staffing     p06                               36/78/0.0s                40/35/0.0s                36/42/0.0s                36/42/0.0s                
+staffing     p07                               51/77/0.0s                54/39/0.0s                44/37/0.0s                44/37/0.0s                
+staffing     p08                               47/76/0.0s                55/44/0.0s                40/41/0.0s                40/41/0.0s                
+staffing     p09                               62/55/0.0s                66/49/0.0s                53/66/0.0s                53/66/0.0s                
+staffing     p10                               58/90/0.0s                77/65/0.0s                60/75/0.0s                60/75/0.0s                
+staffing     p11                               84/163/0.1s               88/73/0.0s                84/114/0.0s               84/114/0.0s               
+staffing     p12                               79/158/0.1s               110/118/0.0s              79/120/0.0s               79/120/0.0s               
+staffing     p13                               119/277/0.2s              142/152/0.1s              102/209/0.1s              102/209/0.1s              
+staffing     p14                               144/220/0.2s              165/148/0.1s              140/274/0.2s              140/274/0.2s              
+staffing     p15                               186/3133/6.2s             220/257/0.4s              182/684/1.4s              182/684/1.7s              
