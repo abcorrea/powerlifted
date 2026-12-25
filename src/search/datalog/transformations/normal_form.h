@@ -209,9 +209,10 @@ void Datalog::convert_rules_to_normal_form(const Task &task) {
                 std::vector<Term> remaining_args;
                 // Historically the scan stopped at the first constant and so
                 // also dropped every variable after it (the auxiliary atom of
-                // p(c, ?x, ?y) became nullary). --param p2-constfix=1 keeps
-                // all variables and projects away only the constants.
-                static const bool keep_all_variables = Options::param_bool("p2-constfix");
+                // p(c, ?x, ?y) became nullary). Now all variables are kept and
+                // only the constants are projected away; --param
+                // p2-constfix=0 restores the old behaviour for comparison.
+                static const bool keep_all_variables = Options::param_bool("p2-constfix", true);
                 for (size_t j = 0; j < condition.get_arguments().size() and
                                    (keep_all_variables or !project_away); ++j) {
                     if (condition.argument(j).is_object()) {

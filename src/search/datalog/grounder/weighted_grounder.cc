@@ -599,7 +599,7 @@ void WeightedGrounder::product(
 
 void WeightedGrounder::create_rule_matcher(const Datalog &lp) {
     skolem_width = Options::param_int("p2-skolem-width", 0);
-    if (Options::param_bool("p2-constfix")) {
+    if (Options::param_bool("p2-constfix", true)) {
         bool any = false;
         std::vector<std::vector<std::vector<int>>> dups(lp.get_rules().size());
         for (const auto &rule : lp.get_rules()) {

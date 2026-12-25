@@ -14,16 +14,17 @@ class LazySearch : public SearchBase {
     int priority_regular;
 
     /*
-      --param p3-alt=1: fair alternation between the two open lists.
+      Fair alternation between the two open lists (default; --param
+      p3-alt=0 restores the old behaviour).
 
-      By default the regular list is only served when the preferred list is
+      Without it the regular list is only served when the preferred list is
       empty (priority_regular never changes, so the test in get_top_node
       always favours the preferred list). In a finite state space this is
       merely greedy; with object creation the preferred list can be refilled
       forever by ever-new states, and then a state that is only reachable
       through a non-preferred operator is never expanded.
 
-      With p3-alt=1 each list counts how often it was served and the list
+      With fair alternation each list counts how often it was served and the list
       with the smaller count is served next (ties: preferred); progress in
       the heuristic gives the preferred list a credit of 1000 expansions, so
       the search behaves as before while it makes progress and degrades to
@@ -46,7 +47,7 @@ protected:
     bool prune_relaxed_useless_operators;
 public:
     explicit LazySearch(bool dual_queue, bool prune) :
-        fair_alternation(Options::param_bool("p3-alt", false)),
+        fair_alternation(Options::param_bool("p3-alt", true)),
         all_operators_preferred(dual_queue),
         prune_relaxed_useless_operators(prune)
     {

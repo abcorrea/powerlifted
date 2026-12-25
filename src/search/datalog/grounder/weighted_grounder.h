@@ -108,7 +108,7 @@ public:
     bool has_skolem_width() const { return skolem_width > 0 && !skolem_rule.empty(); }
 private:
 
-    // Non-empty only with --param p2-constfix=1: head_duplicates[i] lists,
+    // Empty with --param p2-constfix=0 (old behaviour): head_duplicates[i] lists,
     // for rule i, the groups of head positions that hold the same variable
     // (e.g. equal(?a, ?a)). The rule application code instantiates only one
     // position per variable; ground() copies it to the others.
