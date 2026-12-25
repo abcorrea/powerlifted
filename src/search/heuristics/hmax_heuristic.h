@@ -28,6 +28,7 @@ public:
                   << grounder.get_cumulative_atoms_produced() << std::endl;
         std::cout << "Total queue pushes by grounder: "
                   << grounder.get_cumulative_queue_pushes() << std::endl;
+        grounder.print_chase_statistics();
     }
 };
 

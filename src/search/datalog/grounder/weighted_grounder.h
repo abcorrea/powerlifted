@@ -6,9 +6,12 @@
 #include "../achievers.h"
 #include "../datalog_fact.h"
 #include "../rule_matcher.h"
+#include "../skolem.h"
 
 #include "../../algorithms/priority_queues.h"
+#include "../../hash_structures.h"
 #include "../../parallel_hashmap/phmap.h"
+#include "../../structures.h"
 
 #include <algorithm>
 #include <iostream>
@@ -108,6 +111,82 @@ public:
     bool has_skolem_width() const { return skolem_width > 0 && !skolem_rule.empty(); }
 private:
 
+    /*
+     * --param chase-restricted=1: restricted-chase blocking of object
+     * creation, in cost order (dev/oc-chase-notes.md, D2).
+     *
+     * A *piece* is the set of add effects of a creating schema that mention
+     * one fresh variable v (only pieces with a single fresh variable are
+     * handled). When the action atom action-i(theta) is processed with cost
+     * c, the piece is *blocked*, i.e., none of its effect rules fires, if
+     * some object o (a real object or a Skolem constant) already has every
+     * atom of the piece with v := o at stored cost <= c.
+     *
+     * What is guaranteed:
+     * - Stored costs are upper bounds of final costs, and the rules are
+     *   positive, so everything derivable from the blocked object is
+     *   derivable from the witness o at no greater cost, under max and under
+     *   sum. Blocking never makes a derivable constant-only atom (the goal)
+     *   underivable, and the blocked program stays a homomorphic image of
+     *   the exact relaxation: h^max remains admissible (without
+     *   p2-create-penalty) and an infinite value remains a real dead end.
+     * - Where created objects are untruncated Skolem terms, the values of
+     *   h^add and h^max are *identical* with and without blocking.
+     * - The test compares against the cost c of the creating atom at the
+     *   moment it is expanded. This is what makes it cost-safe: a restricted
+     *   chase in arbitrary order could block a cheap creation with an
+     *   expensive witness and overestimate. A witness that only becomes
+     *   cheap enough later simply does not block.
+     * What is not guaranteed:
+     * - With generic constants (or truncated terms) the value may *increase*
+     *   (never decrease): one generic constant stands for the objects of all
+     *   instantiations, and blocking some of them removes spurious
+     *   conflations. The value is still a lower bound of the real
+     *   relaxation's value.
+     * - Relaxed plans (h^ff), useful atoms and preferred operators may
+     *   change: they lose creations that an existing object makes redundant.
+     * - Pieces with several fresh variables are never blocked.
+     *
+     * Atoms of the piece whose predicate occurs in no rule body are ignored
+     * by the test (nothing can be derived from them; in typed tasks this is
+     * type@object(v), which initial objects do not have).
+     */
+    struct PieceAtom {
+        int predicate;
+        // Per argument position: index of the action atom argument (>= 0),
+        // -1 for the fresh variable, -2 - c for the constant c.
+        std::vector<int> source;
+    };
+    struct Piece {
+        std::vector<PieceAtom> atoms;   // atoms[0] is the anchor
+    };
+    std::vector<Piece> pieces;
+    std::vector<int> piece_of_rule;                      // effect rule -> piece or -1
+    std::vector<std::vector<int>> anchors_of_predicate;  // predicate -> pieces anchored on it
+    // Per evaluation and piece: instantiation of the bound anchor positions
+    // -> indices of the facts that match the anchor (candidate witnesses).
+    std::vector<phmap::flat_hash_map<GroundAtom, std::vector<int>, TupleHash>> witnesses;
+    std::vector<int> piece_verdict_stamp;
+    std::vector<char> piece_verdict;
+    int pop_counter = 0;
+    bool last_fact_was_new = false;
+    bool restricted_check = false;
+    unsigned long long cumulative_blocked = 0;
+    unsigned long long cumulative_creations = 0;
+    unsigned long long check_evaluations = 0;
+    unsigned long long check_increased = 0;
+
+    void create_pieces(const Datalog &lp);
+    void register_witness(const Fact &fact);
+    bool piece_is_blocked(int piece, const Fact &action_fact, const Datalog &datalog);
+    int ground_internal(Datalog &datalog, std::vector<Fact> &state_facts, int goal_predicate);
+public:
+    // Blocking can be switched off per call (used by chase-restricted-check).
+    bool restricted_enabled = true;
+    unsigned long long get_cumulative_blocked() const { return cumulative_blocked; }
+    unsigned long long get_cumulative_creations() const { return cumulative_creations; }
+private:
+
     // Empty with --param p2-constfix=0 (old behaviour): head_duplicates[i] lists,
     // for rule i, the groups of head positions that hold the same variable
     // (e.g. equal(?a, ?a)). The rule application code instantiates only one
@@ -160,6 +239,18 @@ public:
         std::cout << lp.get_number_of_facts() << " final number of facts" << std::endl;
         std::cout << atoms_produced << " total atoms produced" << std::endl;
         std::cout << queue_pushes << " total queue pushes" << std::endl;
+    }
+
+    void print_chase_statistics() const {
+        if (Skolem::active() && Skolem::chase_options_set())
+            std::cout << "Skolem terms interned: " << Skolem::get_num_terms() << std::endl;
+        if (pieces.empty()) return;
+        std::cout << "Restricted chase: blocked " << cumulative_blocked << " of "
+                  << cumulative_creations << " creating piece instances" << std::endl;
+        if (restricted_check)
+            std::cout << "chase-restricted-check: " << check_evaluations
+                      << " evaluations compared, " << check_increased
+                      << " with a higher value under blocking" << std::endl;
     }
 
     const std::vector<int> &get_best_achiever_indices() const {

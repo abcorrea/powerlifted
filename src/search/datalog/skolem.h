@@ -64,12 +64,33 @@ class Skolem {
     // Indexed by schema: are its created objects parameter-dependent terms?
     static std::vector<char> schema_uses_parameters;
     static bool any_uses_parameters;
-    // --param p2-skolem-mask=1: irrelevant_parameter[schema][i] is set iff
-    // parameter i of the schema occurs in no effect and in no precondition
-    // other than unary static ones. Instantiations that differ only in such
-    // parameters create indistinguishable objects, so Skolem terms ignore
-    // them (the argument is stored as -1).
-    static std::vector<std::vector<char>> irrelevant_parameter;
+    // --param p2-skolem-mask=1: a parameter is irrelevant iff it occurs in
+    // no effect and in no precondition other than unary static ones.
+    // Instantiations that differ only in such parameters create
+    // indistinguishable objects, so Skolem terms ignore them.
+    /*
+     * Chase view of the relaxation (dev/oc-chase-notes.md). All vectors are
+     * indexed by placeholder - BASE, i.e., per (schema, fresh variable).
+     *
+     * placeholder_terms: does the fresh variable get parameter-dependent
+     *   terms at all (otherwise the generic constant)?
+     * placeholder_mask: non-empty iff some parameters are not arguments of
+     *   the term; entry i is 1 iff parameter i is ignored (stored as -1).
+     *   --param chase-frontier=1 ignores everything outside the *frontier*
+     *   of the head piece of the fresh variable (semi-oblivious chase);
+     *   --param p2-skolem-mask=1 ignores the irrelevant parameters above.
+     * placeholder_exact: terms are never truncated by the depth bound
+     *   (--param chase-scope=acyclic for fresh variables that the joint
+     *   acyclicity test proves to have finitely many terms).
+     */
+    static std::vector<char> placeholder_terms;
+    static std::vector<std::vector<char>> placeholder_mask;
+    static std::vector<char> placeholder_exact;
+    // Indexed by schema: does the Datalog program keep its action predicate?
+    static std::vector<char> schema_keeps_action;
+    // --param chase-restricted=1 (see weighted_grounder.h).
+    static bool restricted;
+    static bool chase_options;
     // (schema, fresh var index) -> placeholder
     static std::unordered_map<long long, int> placeholder_of;
     static std::unordered_map<GroundAtom, int, TupleHash> interned;
@@ -95,6 +116,23 @@ public:
 
     static bool any_parameter_dependent() { return any_uses_parameters; }
 
+    // Does the fresh variable of this generic constant get terms?
+    static bool has_terms(int placeholder_const) {
+        return any_uses_parameters && placeholder_terms[placeholder_const - BASE];
+    }
+
+    // --param chase-restricted=1: restricted-chase blocking in the grounder.
+    static bool is_restricted() { return restricted; }
+
+    // Must the Datalog program keep the action predicate of this schema
+    // (the grounder needs the instantiation of the creating action, for
+    // Skolem terms or for the restricted-chase check)?
+    static bool keeps_action_predicate(int schema) {
+        return !schema_keeps_action.empty() && schema_keeps_action[schema];
+    }
+
+    static bool any_kept_action_predicate() { return !schema_keeps_action.empty(); }
+
     static int schema_of(int object) { return constants[object - BASE].schema; }
 
     static bool is_placeholder(int object) {
@@ -104,6 +142,12 @@ public:
     static int placeholder(int schema, int fresh_var);
 
     static int get_num_constants() { return int(constants.size()); }
+
+    // Number of parameter-dependent terms interned so far.
+    static int get_num_terms() { return int(constants.size()) - num_placeholders; }
+
+    // Was any --param chase-* option given?
+    static bool chase_options_set() { return chase_options; }
 
     // Constant for the fresh variable of 'placeholder' created by the action
     // instantiated with 'args' (object indices of all schema parameters).
@@ -142,10 +186,12 @@ public:
 
 template <class Args>
 int Skolem::intern(int placeholder_const, const Args &args) {
+    const int generic_index = placeholder_const - BASE;
+    if (!placeholder_terms[generic_index]) return placeholder_const;
     int depth = 1;
     const std::vector<char> *mask = nullptr;
-    if (!irrelevant_parameter.empty())
-        mask = &irrelevant_parameter[constants[placeholder_const - BASE].schema];
+    if (!placeholder_mask[generic_index].empty())
+        mask = &placeholder_mask[generic_index];
     size_t position = 0;
     for (const auto &a : args) {
         int o = a.get_index();
@@ -154,7 +200,7 @@ int Skolem::intern(int placeholder_const, const Args &args) {
             depth = std::max(depth, constants[o - BASE].depth + 1);
         }
     }
-    if (depth > max_depth) return placeholder_const;
+    if (depth > max_depth && !placeholder_exact[generic_index]) return placeholder_const;
     GroundAtom key;
     key.push_back(placeholder_const);
     position = 0;

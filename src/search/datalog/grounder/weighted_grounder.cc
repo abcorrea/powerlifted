@@ -9,6 +9,7 @@
 #include "../rules/project.h"
 
 #include <deque>
+#include <map>
 #include <limits>
 #include <unordered_set>
 #include <vector>
@@ -128,7 +129,97 @@ void WeightedGrounder::compute_abstract_costs(Datalog &datalog,
 }
 
 int WeightedGrounder::ground(Datalog &datalog, std::vector<Fact> &state_facts, int goal_predicate) {
+    if (restricted_check && !pieces.empty() && goal_predicate >= 0 && restricted_enabled) {
+        // --param chase-restricted-check=1 (debugging, for add/hmax: h^ff
+        // annotations would run twice): evaluate without blocking first.
+        // Blocking only removes derivations, so the value can never drop;
+        // it must be equal unless generic constants are involved.
+        std::vector<Fact> copy = state_facts;
+        restricted_enabled = false;
+        int reference = ground_internal(datalog, copy, goal_predicate);
+        restricted_enabled = true;
+        for (const auto &rule : datalog.get_rules()) rule->clean_up();
+        int value = ground_internal(datalog, state_facts, goal_predicate);
+        ++check_evaluations;
+        if (value < reference) {
+            std::cerr << "chase-restricted-check: blocking lowered the value from "
+                      << reference << " to " << value << std::endl;
+            exit(-1);
+        }
+        if (value > reference && check_increased++ == 0) {
+            std::cout << "chase-restricted-check: blocking raised a value from "
+                      << reference << " to " << value
+                      << " (possible with generic constants or truncated terms)" << std::endl;
+        }
+        return value;
+    }
+    return ground_internal(datalog, state_facts, goal_predicate);
+}
+
+void WeightedGrounder::register_witness(const Fact &fact) {
+    size_t predicate = fact.get_predicate_index();
+    if (predicate >= anchors_of_predicate.size()) return;
+    for (int p : anchors_of_predicate[predicate]) {
+        const PieceAtom &anchor = pieces[p].atoms[0];
+        GroundAtom key;
+        int object = -1;
+        bool match = true;
+        for (size_t i = 0; i < anchor.source.size() && match; ++i) {
+            int value = fact.argument(i).get_index();
+            int source = anchor.source[i];
+            if (source >= 0) key.push_back(value);
+            else if (source == -1) {
+                if (object >= 0 && object != value) match = false;
+                object = value;
+            }
+            else if (value != -2 - source) match = false;
+        }
+        if (match) witnesses[p][key].push_back(fact.get_fact_index());
+    }
+}
+
+bool WeightedGrounder::piece_is_blocked(int p, const Fact &action_fact, const Datalog &datalog) {
+    const Piece &piece = pieces[p];
+    const PieceAtom &anchor = piece.atoms[0];
+    const int cost = action_fact.get_cost();
+    GroundAtom key;
+    int fresh_position = -1;
+    for (size_t i = 0; i < anchor.source.size(); ++i) {
+        if (anchor.source[i] >= 0)
+            key.push_back(action_fact.argument(anchor.source[i]).get_index());
+        else if (anchor.source[i] == -1)
+            fresh_position = int(i);
+    }
+    auto it = witnesses[p].find(key);
+    if (it == witnesses[p].end()) return false;
+    for (int candidate_index : it->second) {
+        const Fact &candidate = datalog.get_fact_by_index(candidate_index);
+        if (candidate.get_cost() > cost) continue;
+        const int object = candidate.argument(fresh_position).get_index();
+        bool is_witness = true;
+        for (size_t a = 1; a < piece.atoms.size() && is_witness; ++a) {
+            const PieceAtom &atom = piece.atoms[a];
+            Arguments arguments;
+            for (int source : atom.source) {
+                int value = source >= 0 ? action_fact.argument(source).get_index()
+                                        : (source == -1 ? object : -2 - source);
+                arguments.push_back(value, OBJECT);
+            }
+            Fact probe(std::move(arguments), atom.predicate, false);
+            auto found = reached_facts.find(probe);
+            is_witness = found != reached_facts.end() && found->get_cost() <= cost;
+        }
+        if (is_witness) return true;
+    }
+    return false;
+}
+
+int WeightedGrounder::ground_internal(Datalog &datalog, std::vector<Fact> &state_facts, int goal_predicate) {
     std::vector<Fact> newfacts;
+    const bool blocking = !pieces.empty() && restricted_enabled;
+    if (!pieces.empty()) {
+        for (auto &w : witnesses) w.clear();
+    }
 
     queue_pushes = 0;
     atoms_produced = 0;
@@ -187,6 +278,7 @@ int WeightedGrounder::ground(Datalog &datalog, std::vector<Fact> &state_facts, i
         cumulative_atoms_produced++;
         datalog.insert_fact(f2);
         reached_facts.insert(f2);
+        if (blocking) register_witness(f2);
         int priority = priority_of(f2);
         if (priority >= ABSTRACT_INF) continue;
         q.push(priority, f2.get_fact_index());
@@ -200,6 +292,7 @@ int WeightedGrounder::ground(Datalog &datalog, std::vector<Fact> &state_facts, i
         cumulative_atoms_produced++;
         datalog.insert_fact(f);
         reached_facts.insert(f);
+        if (blocking) register_witness(f);
         int priority = priority_of(f);
         if (priority >= ABSTRACT_INF) continue;
         q.push(priority, f.get_fact_index());
@@ -229,6 +322,7 @@ int WeightedGrounder::ground(Datalog &datalog, std::vector<Fact> &state_facts, i
             continue;
         }
         int predicate_index = popped_fact.get_predicate_index();
+        ++pop_counter;
         for (const auto
                 &m : rule_matcher.get_matched_rules(predicate_index)) {
             int rule_index = m.get_rule();
@@ -241,6 +335,19 @@ int WeightedGrounder::ground(Datalog &datalog, std::vector<Fact> &state_facts, i
             // Re-fetch: a previous iteration's is_cheapest_path may have grown
             // (and moved) the fact vector. Valid for this single rule application.
             const Fact &current_fact = datalog.get_fact_by_index(top_fact_index);
+            if (blocking && piece_of_rule[rule_index] >= 0) {
+                // Restricted chase: 'current_fact' is the atom of a creating
+                // action. All effect rules of a piece share one verdict,
+                // computed before the first of them fires.
+                int p = piece_of_rule[rule_index];
+                if (piece_verdict_stamp[p] != pop_counter) {
+                    piece_verdict_stamp[p] = pop_counter;
+                    piece_verdict[p] = piece_is_blocked(p, current_fact, datalog);
+                    ++cumulative_creations;
+                    if (piece_verdict[p]) ++cumulative_blocked;
+                }
+                if (piece_verdict[p]) continue;
+            }
             if (rule.get_type()==PROJECT) {
                 // Projection rule - single condition in the body
                 assert(position_in_the_body==0);
@@ -295,6 +402,7 @@ int WeightedGrounder::ground(Datalog &datalog, std::vector<Fact> &state_facts, i
                 //datalog.output_atom(new_fact);
                 //std::cout << std::endl << std::flush;
                 if (id!=HAS_CHEAPER_PATH) {
+                    if (blocking && last_fact_was_new) register_witness(new_fact);
                     // Duplicate detection above already recorded the fact;
                     // queue it only if it can still join a goal derivation.
                     int priority = priority_of(new_fact);
@@ -319,12 +427,14 @@ int WeightedGrounder::is_cheapest_path_to_achieve_fact(Fact &new_fact,
     // argument tuple per new fact). lazy_emplace() probes once and constructs the
     // stored copy only when the fact is new.
     bool inserted = false;
+    last_fact_was_new = false;
     const auto it = reached_facts.lazy_emplace(new_fact, [&](const auto &ctor) {
         new_fact.set_fact_index();
         ctor(new_fact);
         inserted = true;
     });
     if (inserted) {  // The fact wasn't reached yet
+        last_fact_was_new = true;
         lp.insert_fact(new_fact);
         return new_fact.get_fact_index();
     }
@@ -597,6 +707,100 @@ void WeightedGrounder::product(
     }
 }
 
+/*
+ * Pieces for the restricted-chase check (see the header). They are read off
+ * the kept effect rules head <- action-i(parameters) of the creating
+ * schemas: a head argument is a generic Skolem constant (the fresh
+ * variable), another constant, or a variable of the action atom.
+ */
+void WeightedGrounder::create_pieces(const Datalog &lp) {
+    restricted_check = Options::param_bool("chase-restricted-check");
+    std::unordered_set<int> consumed;
+    for (const auto &rule : lp.get_rules())
+        for (const auto &condition : rule->get_conditions())
+            consumed.insert(condition.get_predicate_index());
+    // Effect rules by the generic constant in their head.
+    std::map<int, std::vector<const RuleBase *>> rules_of;
+    std::unordered_set<int> unsupported;
+    for (const auto &rule : lp.get_rules()) {
+        if (rule->get_type() != PROJECT) continue;
+        if (!rule->get_conditions()[0].is_pred_symbol_new()) continue;
+        std::vector<int> placeholders;
+        for (const Term &t : rule->get_effect_arguments()) {
+            if (t.is_object() && Skolem::is_placeholder(t.get_index()) &&
+                Skolem::keeps_action_predicate(Skolem::schema_of(t.get_index())) &&
+                std::find(placeholders.begin(), placeholders.end(), t.get_index()) ==
+                    placeholders.end())
+                placeholders.push_back(t.get_index());
+        }
+        if (placeholders.size() > 1) {
+            // Piece with several fresh variables: never blocked.
+            for (int ph : placeholders) unsupported.insert(ph);
+        }
+        for (int ph : placeholders) rules_of[ph].push_back(rule.get());
+    }
+    for (const auto &entry : rules_of) {
+        if (unsupported.count(entry.first)) continue;
+        Piece piece;
+        bool valid = true;
+        const int body_predicate = entry.second[0]->get_conditions()[0].get_predicate_index();
+        for (const RuleBase *rule : entry.second) {
+            const DatalogAtom &body = rule->get_conditions()[0];
+            if (body.get_predicate_index() != body_predicate) valid = false;
+            if (!consumed.count(rule->get_effect().get_predicate_index())) continue;
+            PieceAtom atom;
+            atom.predicate = rule->get_effect().get_predicate_index();
+            const Arguments &head = rule->get_effect_arguments();
+            const Arguments &args = body.get_arguments();
+            for (size_t j = 0; j < head.size(); ++j) {
+                if (head.is_object(j)) {
+                    int o = head[j].get_index();
+                    atom.source.push_back(o == entry.first ? -1 : -2 - o);
+                    continue;
+                }
+                int source = -1;
+                for (size_t i = 0; i < args.size(); ++i)
+                    if (!args.is_object(i) && args[i].get_index() == head[j].get_index())
+                        source = int(i);
+                if (source < 0) valid = false;
+                atom.source.push_back(source);
+            }
+            piece.atoms.push_back(std::move(atom));
+        }
+        if (!valid || piece.atoms.empty()) continue;
+        // Anchor: the atom with most positions bound by the action atom.
+        size_t best = 0;
+        int best_bound = -1;
+        for (size_t a = 0; a < piece.atoms.size(); ++a) {
+            int bound = 0;
+            for (int source : piece.atoms[a].source) bound += source >= 0;
+            if (bound > best_bound) {
+                best_bound = bound;
+                best = a;
+            }
+        }
+        std::swap(piece.atoms[0], piece.atoms[best]);
+        const int id = int(pieces.size());
+        size_t anchor_predicate = piece.atoms[0].predicate;
+        if (anchors_of_predicate.size() <= anchor_predicate)
+            anchors_of_predicate.resize(anchor_predicate + 1);
+        anchors_of_predicate[anchor_predicate].push_back(id);
+        if (piece_of_rule.empty()) piece_of_rule.assign(lp.get_rules().size(), -1);
+        for (const RuleBase *rule : entry.second) {
+            if (piece_of_rule.size() <= size_t(rule->get_index()))
+                piece_of_rule.resize(rule->get_index() + 1, -1);
+            piece_of_rule[rule->get_index()] = id;
+        }
+        pieces.push_back(std::move(piece));
+    }
+    witnesses.resize(pieces.size());
+    piece_verdict_stamp.assign(pieces.size(), -1);
+    piece_verdict.assign(pieces.size(), 0);
+    if (!pieces.empty())
+        std::cout << "Restricted chase: " << pieces.size()
+                  << " head pieces checked for existing witnesses" << std::endl;
+}
+
 void WeightedGrounder::create_rule_matcher(const Datalog &lp) {
     skolem_width = Options::param_int("p2-skolem-width", 0);
     if (Options::param_bool("p2-constfix", true)) {
@@ -623,6 +827,7 @@ void WeightedGrounder::create_rule_matcher(const Datalog &lp) {
         }
         if (any) head_duplicates = std::move(dups);
     }
+    if (Skolem::active() && Skolem::is_restricted()) create_pieces(lp);
     if (Skolem::active() && Skolem::any_parameter_dependent()) {
         // Mark the effect rules of creating schemas (see project()).
         for (const auto &rule : lp.get_rules()) {
@@ -631,7 +836,7 @@ void WeightedGrounder::create_rule_matcher(const Datalog &lp) {
             bool has_placeholder = false;
             for (const Term &t : rule->get_effect_arguments()) {
                 if (t.is_object() && Skolem::is_placeholder(t.get_index()) &&
-                    Skolem::uses_parameters(Skolem::schema_of(t.get_index())))
+                    Skolem::has_terms(t.get_index()))
                     has_placeholder = true;
             }
             if (!has_placeholder) continue;

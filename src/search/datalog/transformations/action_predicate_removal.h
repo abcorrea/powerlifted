@@ -29,12 +29,14 @@ void Datalog::remove_action_predicates(AnnotationGenerator &annotation_generator
     // the full instantiation of a creating action when it derives an effect
     // atom mentioning the created object. The action predicate carries
     // exactly that, so creating schemas keep their action/effect rule pair.
+    // The restricted-chase check (--param chase-restricted=1, see
+    // weighted_grounder.h) needs the same for every creating schema.
     std::unordered_set<int> kept_action_predicates;
-    if (Skolem::active() && Skolem::any_parameter_dependent()) {
+    if (Skolem::active() && Skolem::any_kept_action_predicate()) {
         for (auto &rule : rules) {
             if (!rule || !rule->get_effect().is_pred_symbol_new()) continue;
             GenericRule *generic = dynamic_cast<GenericRule *>(rule.get());
-            if (!Skolem::uses_parameters(generic->get_schema_index()))
+            if (!Skolem::keeps_action_predicate(generic->get_schema_index()))
                 continue;
             kept_action_predicates.insert(rule->get_effect().get_predicate_index());
         }

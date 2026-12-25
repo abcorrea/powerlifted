@@ -30,7 +30,7 @@ bool Datalog::remove_duplicate_rules() {
             ++num_defining_rules[rule->get_effect().get_predicate_index()];
     }
 
-    const bool keep_annotated = Skolem::active() && Skolem::any_parameter_dependent();
+    const bool keep_annotated = Skolem::active() && Skolem::any_kept_action_predicate();
     static const bool strict_tables = Options::param_bool("p2-strict-tables");
     std::vector<size_t> to_be_deleted;
     std::vector<bool> will_be_deleted(rules.size(), false);

@@ -749,6 +749,228 @@ AXIOM_PLAN_TESTS = [
                 ['--param', 'p2-constfix=1', '--param', 'p2-create-penalty=100'],
         },
     },
+    # Chase view of the delete relaxation with object creation
+    # (dev/oc-chase-notes.md): frontier Skolem terms (chase-frontier), the
+    # joint-acyclicity test (chase-scope=acyclic) and restricted-chase
+    # blocking (chase-restricted). All are opt-in. h^max must stay
+    # admissible under each of them, so A* returns the optimal cost of
+    # blind A*; chase-restricted-check=1 additionally aborts the planner if
+    # blocking ever lowers a heuristic value.
+    {
+        # make(?x ?junk) creates a box that only depends on ?x: 9 terms over
+        # all parameters, 3 + 2 (the two head pieces of split) with frontier
+        # terms. split consumes a created box: terms over all parameters
+        # are cyclic, frontier terms jointly acyclic.
+        'instance': 'domains/object-creation-chase-frontier/prob01.pddl',
+        'label': 'object-creation-chase-frontier',
+        'cost': 12,
+        'validate': False,
+        'configs': [('astar', 'blind', 'yannakakis'),
+                    ('astar', 'hmax', 'yannakakis'),
+                    ('astar', 'hmax', 'full_reducer'),
+                    ('astar', 'hmax', 'join')],
+        'extra_args_by_config': {
+            ('astar', 'hmax', 'yannakakis'): ['--param', 'chase-report=1'],
+            ('astar', 'hmax', 'full_reducer'): ['--param', 'chase-frontier=1',
+                                                '--param', 'chase-report=1'],
+            ('astar', 'hmax', 'join'): ['--param', 'chase-frontier=1',
+                                        '--param', 'chase-scope=acyclic',
+                                        '--param', 'chase-restricted=1',
+                                        '--param', 'chase-restricted-check=1'],
+        },
+        'required_output_by_config': {
+            ('astar', 'hmax', 'yannakakis'): [
+                'Initial heuristic value 4',
+                'split#2 ?v.1: term arguments (?b ?x ?y ?z), cyclic -> generic constant',
+                'Skolem terms interned: 9'],
+            ('astar', 'hmax', 'full_reducer'): [
+                'Initial heuristic value 4',
+                'make#0 ?v.0: term arguments (?x), acyclic, rank 0',
+                'split#2 ?v.1: term arguments (?y), acyclic, rank 0',
+                'split#2 ?v.2: term arguments (?z), acyclic, rank 0',
+                'the delete relaxation is jointly acyclic',
+                'Skolem terms interned: 5'],
+            ('astar', 'hmax', 'join'): [
+                'Initial heuristic value 4',
+                'split#2 ?v.1: term arguments (?y), acyclic, rank 0 -> exact terms',
+                'Skolem terms interned: 5',
+                'Restricted chase: 3 head pieces checked',
+                '0 with a higher value under blocking'],
+        },
+    },
+    {
+        'instance': 'domains/object-creation-chase-frontier/prob01.pddl',
+        'label': 'object-creation-chase-frontier-satisficing',
+        'cost': None,
+        'validate': False,
+        'configs': [('lazy-po', 'ff', 'yannakakis'),
+                    ('gbfs', 'ff', 'yannakakis'),
+                    ('gbfs', 'add', 'yannakakis')],
+        'required_output': ['Plan validation: OK', 'Skolem terms interned: 5'],
+        'extra_args_by_config': {
+            (s, h, 'yannakakis'): ['--param', 'chase-frontier=1',
+                                   '--param', 'chase-scope=acyclic',
+                                   '--param', 'chase-restricted=1',
+                                   '--param', 'sym-validate=1']
+            for s, h in [('lazy-po', 'ff'), ('gbfs', 'ff'), ('gbfs', 'add')]
+        },
+    },
+    {
+        # Settlers fragment: jointly acyclic although not weakly acyclic
+        # (the place and the new train share the position holds[0]). One
+        # train term per place with frontier terms, one per (place, level)
+        # over all parameters.
+        'instance': 'domains/object-creation-chase-ja/prob01.pddl',
+        'label': 'object-creation-chase-ja',
+        'cost': 4,
+        'validate': False,
+        'configs': [('astar', 'blind', 'yannakakis'),
+                    ('astar', 'hmax', 'yannakakis'),
+                    ('astar', 'hmax', 'full_reducer'),
+                    ('astar', 'hmax', 'join'),
+                    ('lazy-po', 'ff', 'yannakakis')],
+        'extra_args_by_config': {
+            ('astar', 'hmax', 'yannakakis'): ['--param', 'chase-report=1'],
+            ('astar', 'hmax', 'full_reducer'): ['--param', 'chase-frontier=1',
+                                                '--param', 'chase-scope=acyclic'],
+            ('astar', 'hmax', 'join'): ['--param', 'chase-frontier=1',
+                                        '--param', 'chase-scope=acyclic',
+                                        '--param', 'chase-restricted=1',
+                                        '--param', 'chase-restricted-check=1'],
+            ('lazy-po', 'ff', 'yannakakis'): ['--param', 'chase-frontier=1',
+                                              '--param', 'chase-scope=acyclic',
+                                              '--param', 'chase-restricted=1',
+                                              '--param', 'sym-validate=1'],
+        },
+        'required_output_by_config': {
+            ('astar', 'hmax', 'yannakakis'): [
+                'Initial heuristic value 3',
+                'build-train#0 ?v.0: term arguments (?p ?n), acyclic, rank 0',
+                'Skolem terms interned: 4'],
+            ('astar', 'hmax', 'full_reducer'): [
+                'Initial heuristic value 3',
+                'build-train#0 ?v.0: term arguments (?p), acyclic, rank 0 -> exact terms',
+                'the delete relaxation is jointly acyclic',
+                'Skolem terms interned: 2'],
+            ('astar', 'hmax', 'join'): [
+                'Initial heuristic value 3',
+                'Skolem terms interned: 2',
+                '0 with a higher value under blocking'],
+            ('lazy-po', 'ff', 'yannakakis'): ['Plan validation: OK'],
+        },
+    },
+    {
+        # Example 1 of Correa (ICAPS 2025): an infinite chase. The test
+        # reports the cycle and the depth bound stays in force; h^max is
+        # exact (5) with depth 4, and generic constants close the chain of
+        # five edges early (3 with depth 0, 4 with depth 1).
+        'instance': 'domains/object-creation-chase-cyclic/prob01.pddl',
+        'label': 'object-creation-chase-cyclic',
+        'cost': 5,
+        'validate': False,
+        'configs': [('astar', 'blind', 'yannakakis'),
+                    ('astar', 'hmax', 'yannakakis'),
+                    ('astar', 'hmax', 'full_reducer'),
+                    ('astar', 'hmax', 'join'),
+                    ('lazy-po', 'ff', 'yannakakis')],
+        'extra_args_by_config': {
+            ('astar', 'hmax', 'yannakakis'): ['--param', 'chase-frontier=1',
+                                              '--param', 'chase-scope=acyclic',
+                                              '--param', 'w1_skolem_scope=all',
+                                              '--param', 'w1_skolem_depth=4'],
+            ('astar', 'hmax', 'full_reducer'): ['--param', 'chase-scope=acyclic',
+                                                '--param', 'w1_skolem_depth=0'],
+            ('astar', 'hmax', 'join'): ['--param', 'chase-frontier=1',
+                                        '--param', 'chase-scope=acyclic',
+                                        '--param', 'w1_skolem_scope=all',
+                                        '--param', 'chase-restricted=1',
+                                        '--param', 'chase-restricted-check=1'],
+            ('lazy-po', 'ff', 'yannakakis'): ['--param', 'chase-frontier=1',
+                                              '--param', 'chase-scope=acyclic',
+                                              '--param', 'w1_skolem_scope=all',
+                                              '--param', 'chase-restricted=1',
+                                              '--param', 'sym-validate=1'],
+        },
+        'required_output_by_config': {
+            ('astar', 'hmax', 'yannakakis'): [
+                'extend#0 ?v.0: term arguments (?y), cyclic -> terms up to depth 4 (scope all)',
+                'the delete relaxation is not jointly acyclic',
+                'Initial heuristic value 5'],
+            ('astar', 'hmax', 'full_reducer'): [
+                'extend#0 ?v.0: term arguments (?x ?y), cyclic -> generic constant',
+                'Initial heuristic value 3'],
+            ('astar', 'hmax', 'join'): [
+                'cyclic -> terms up to depth 1 (scope all)',
+                'Initial heuristic value 4',
+                '0 with a higher value under blocking'],
+            ('lazy-po', 'ff', 'yannakakis'): ['Plan validation: OK'],
+        },
+    },
+    {
+        # Restricted chase: an empty truck stands at the headquarters, so
+        # buying one is blocked in every evaluation and no Skolem truck is
+        # ever interned.
+        'instance': 'domains/object-creation-chase-reuse/prob01.pddl',
+        'label': 'object-creation-chase-reuse-01',
+        'cost': 3,
+        'validate': False,
+        'configs': [('astar', 'blind', 'yannakakis'),
+                    ('astar', 'hmax', 'yannakakis'),
+                    ('gbfs', 'ff', 'yannakakis')],
+        'extra_args_by_config': {
+            ('astar', 'hmax', 'yannakakis'): ['--param', 'chase-restricted=1',
+                                              '--param', 'chase-restricted-check=1'],
+            ('gbfs', 'ff', 'yannakakis'): ['--param', 'chase-restricted=1',
+                                           '--param', 'sym-validate=1'],
+        },
+        'required_output_by_config': {
+            ('astar', 'hmax', 'yannakakis'): [
+                'Initial heuristic value 2',
+                '0 with a higher value under blocking'],
+            ('gbfs', 'ff', 'yannakakis'): [
+                'Plan validation: OK',
+                'Skolem terms interned: 0',
+                'Restricted chase: blocked 3 of 3 creating piece instances'],
+        },
+    },
+    {
+        # The only truck is five moves away and buying costs 2: creation is
+        # not blocked (a witness must not be more expensive than the
+        # creation), a Skolem truck is interned and h^max is unchanged. With
+        # p2-create-penalty=100 the creating atom costs 102 and is never
+        # reached before the goal: no Skolem truck.
+        'instance': 'domains/object-creation-chase-reuse/prob02.pddl',
+        'label': 'object-creation-chase-reuse-02',
+        'cost': 5,
+        'validate': False,
+        'configs': [('astar', 'blind', 'yannakakis'),
+                    ('astar', 'hmax', 'yannakakis'),
+                    ('gbfs', 'ff', 'yannakakis'),
+                    ('gbfs', 'ff', 'full_reducer')],
+        'extra_args_by_config': {
+            ('astar', 'hmax', 'yannakakis'): ['--param', 'chase-restricted=1',
+                                              '--param', 'chase-restricted-check=1'],
+            ('gbfs', 'ff', 'yannakakis'): ['--param', 'chase-restricted=1',
+                                           '--param', 'sym-validate=1'],
+            ('gbfs', 'ff', 'full_reducer'): ['--param', 'chase-restricted=1',
+                                             '--param', 'p2-create-penalty=100',
+                                             '--param', 'sym-validate=1'],
+        },
+        'required_output_by_config': {
+            ('astar', 'hmax', 'yannakakis'): [
+                'Initial heuristic value 4',
+                'Skolem terms interned: 1',
+                'Restricted chase: blocked 0 of 2 creating piece instances',
+                '0 with a higher value under blocking'],
+            ('gbfs', 'ff', 'yannakakis'): [
+                'Plan validation: OK',
+                'Skolem terms interned: 1',
+                'Restricted chase: blocked 4 of 6 creating piece instances'],
+            ('gbfs', 'ff', 'full_reducer'): [
+                'Plan validation: OK',
+                'Skolem terms interned: 0'],
+        },
+    },
 ]
 
 # The IPC derived-predicate domains that fall inside the supported fragment

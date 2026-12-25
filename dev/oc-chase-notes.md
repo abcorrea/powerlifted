@@ -392,3 +392,37 @@ h values identical except through FF tie-breaking; comm-ring only moves with D5.
 - Axioms with negation (relay-network, quantified goals) are outside the positive fragment of
   [P25]; the Datalog program drops negated literals, so the homomorphism arguments apply to the
   program as built, not to the stratified semantics.
+
+## 7. Implementation status (branch `chase-heuristics`)
+
+Implemented, all opt-in: D1 `chase-frontier=1`, D3 `chase-scope=acyclic` (`chase-report=1` prints
+the analysis without changing anything), D2 `chase-restricted=1` with the debugging switch
+`chase-restricted-check=1`. Tests: `dev/domains/object-creation-chase-{frontier,ja,cyclic,reuse}`.
+
+Where the code differs from sections 4 and 5:
+- **`chase-scope=acyclic` without `chase-frontier`.** Joint acyclicity only bounds the terms of the
+  semi-oblivious chase. With terms over all parameters the edge test uses every parameter (the
+  oblivious, "rich" variant), so e.g. `cut`/`weld` stay cyclic unless `chase-frontier=1` is given.
+- **Empty frontier.** The generic constant is the exact nullary term; with `chase-frontier=1` it
+  gets depth 1 instead of infinite depth. No action predicate is kept for it.
+- **D2, witness test.** Piece atoms whose predicate occurs in no rule body are ignored. Otherwise
+  no initial object of a typed task could be a witness: created objects get `type@object`, initial
+  typed objects do not. Nothing is derivable from such atoms, so the argument of D2 is unaffected.
+- **D2, values.** "h^add/h^max unchanged" holds for untruncated terms only. With generic constants
+  or truncated terms blocking can *raise* the value (comm-ring: h^max 3 -> 4, h^add 6 -> 8 on one
+  state): the blocked instance no longer feeds the conflated constant. The blocked program is still
+  a homomorphic image of the exact relaxation (map each exact term to the object its creation
+  yielded or was blocked by), so h^max stays admissible. `chase-restricted-check` therefore aborts
+  only if a value drops and counts the evaluations where it rises.
+- **D2, data structures.** Pieces are read off the kept effect rules instead of the schemas; the
+  verdict is cached per queue pop, not in a hash map.
+- **D2 and `p2-create-penalty`.** Test 7 is vacuous: with the penalty the creating atom costs more
+  than the goal and is never expanded, with or without blocking.
+- Not implemented: `chase-max-terms`, D4-D6, test 6 (comm-ring fragment; checked on the benchmark
+  instances instead).
+
+Observed (single small runs, machine busy): identical initial values in all eight domains except
+comm-ring with D2; settlers terms per place instead of per (place, iron levels); D2 removes about
+40% of the grounder's atoms in settlers and comm-ring. Keeping the action predicates of `cut`/`weld`
+(needed by D1 and D2) changes the extracted relaxed plans in cutting-stock exactly as the existing
+`w1_skolem_scope=all` does: lazy-po + ff needs 4012 instead of 65 evaluations on p03.
