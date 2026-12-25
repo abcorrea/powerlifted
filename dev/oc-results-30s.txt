@@ -1,0 +1,61 @@
+30s per instance, 4 jobs on 4 cores, yannakakis, 3.5 GiB; all 1456 plans replayed by dev/oc-validate.py, 0 invalid; unsolved = 776 timeouts + 3 memory-outs.
+New domains translated with --expand-goal-quantifiers. Chase rows use the binary with the chase options merged.
+
+config                      cluster-management    comm-ring             logistics-company     settlers-object-crea  total
+bfs                         1/20 (c=9)            2/15 (c=5)            2/20 (c=20)           3/20 (c=30)           8
+gbfs-gc                     4/20 (c=99)           2/15 (c=5)            6/20 (c=99)           4/20 (c=56)           16
+bfws2-orig                  0/20 (c=0)            4/15 (c=14)           0/20 (c=0)            6/20 (c=194)          10
+gbfs-gc-sym                 5/20 (c=124)          2/15 (c=5)            7/20 (c=133)          4/20 (c=56)           18
+ocb-gbfs-gc                 7/20 (c=159)          7/15 (c=32)           17/20 (c=1740)        4/20 (c=56)           35
+gbfs-ff                     4/20 (c=90)           5/15 (c=19)           8/20 (c=181)          7/20 (c=241)          24
+lazy-po-ff-old              20/20 (c=989)         5/15 (c=19)           12/20 (c=531)         5/20 (c=101)          42
+lazy-po-ff                  20/20 (c=989)         6/15 (c=25)           13/20 (c=695)         13/20 (c=909)         52
+lazy-po-ff-full             20/20 (c=989)         13/15 (c=111)         14/20 (c=1045)        13/20 (c=917)         60
+bfws1-sig                   20/20 (c=807)         4/15 (c=14)           18/20 (c=2431)        5/20 (c=103)          47
+bfws2-skip-sig              19/20 (c=725)         9/15 (c=74)           16/20 (c=1429)        6/20 (c=158)          50
+alt-bfws2-add               20/20 (c=843)         6/15 (c=25)           14/20 (c=1042)        15/20 (c=1166)        55
+
+config                      cluster-management    comm-ring             logistics-company     settlers-object-crea  total
+chase-frontier              20/20 (c=989)         6/15 (c=25)           13/20 (c=695)         13/20 (c=915)         52
+chase-restricted            20/20 (c=989)         6/15 (c=25)           13/20 (c=695)         13/20 (c=908)         52
+chase-all                   20/20 (c=989)         6/15 (c=25)           13/20 (c=695)         13/20 (c=908)         52
+chase-all-full              20/20 (c=989)         14/15 (c=124)         14/20 (c=1045)        13/20 (c=918)         61
+
+config                      cutting-stock         graph-coloring        relay-network         staffing              total
+bfs                         2/15 (c=34)           3/15 (c=98)           4/15 (c=10)           3/15 (c=75)           12
+gbfs-gc                     13/15 (c=583)         15/15 (c=782)         9/15 (c=134)          15/15 (c=945)         52
+bfws2-orig                  15/15 (c=782)         15/15 (c=782)         4/15 (c=10)           15/15 (c=1011)        49
+gbfs-gc-sym                 15/15 (c=782)         15/15 (c=782)         9/15 (c=134)          15/15 (c=945)         54
+ocb-gbfs-gc                 6/15 (c=127)          6/15 (c=204)          7/15 (c=73)           5/15 (c=112)          24
+gbfs-ff                     10/15 (c=465)         15/15 (c=782)         14/15 (c=440)         15/15 (c=976)         54
+lazy-po-ff-old              2/15 (c=37)           12/15 (c=508)         15/15 (c=582)         15/15 (c=1000)        44
+lazy-po-ff                  12/15 (c=520)         13/15 (c=588)         15/15 (c=582)         15/15 (c=1000)        55
+lazy-po-ff-full             15/15 (c=766)         6/15 (c=206)          15/15 (c=547)         15/15 (c=1143)        51
+bfws1-sig                   15/15 (c=788)         15/15 (c=782)         9/15 (c=134)          15/15 (c=945)         54
+bfws2-skip-sig              15/15 (c=788)         14/15 (c=678)         9/15 (c=134)          15/15 (c=945)         53
+alt-bfws2-add               15/15 (c=797)         13/15 (c=566)         15/15 (c=553)         15/15 (c=977)         58
+
+config                      cutting-stock         graph-coloring        relay-network         staffing              total
+chase-frontier              9/15 (c=313)          13/15 (c=588)         15/15 (c=582)         15/15 (c=1000)        52
+chase-restricted            11/15 (c=494)         13/15 (c=588)         15/15 (c=582)         15/15 (c=985)         54
+chase-all                   9/15 (c=313)          13/15 (c=588)         15/15 (c=582)         15/15 (c=985)         52
+chase-all-full              15/15 (c=773)         6/15 (c=206)          15/15 (c=552)         15/15 (c=1143)        51
+
+Configurations:
+ --config "bfs:bfs:blind"
+ --config "gbfs-gc:gbfs:goalcount"
+ --config "bfws2-orig:bfws2:goalcount:--param nov-oc=plain"
+ --config "gbfs-gc-sym:gbfs:goalcount:--param p3-gc=1"
+ --config "ocb-gbfs-gc:ocb-gbfs:goalcount"
+ --config "gbfs-ff:gbfs:ff"
+ --config "lazy-po-ff-old:lazy-po:ff:--param p2-constfix=0 --param p3-alt=0"
+ --config "lazy-po-ff:lazy-po:ff"
+ --config "lazy-po-ff-full:lazy-po:ff:--param p2-create-penalty=100 --param p2-defer-create=1 --param p2-eager-create=1 --param p3-gc=1"
+ --config "bfws1-sig:bfws1:goalcount:--param nov-oc=sig --param nov-oc-sig-atoms=single"
+ --config "bfws2-skip-sig:bfws2:goalcount:$N"
+ --config "alt-bfws2-add:alt-bfws2:add:$N"
+ chase-frontier:lazy-po:ff:--param chase-frontier=1 --param chase-scope=acyclic
+ chase-restricted:lazy-po:ff:--param chase-restricted=1
+ chase-all: both
+ chase-all-full: lazy-po-ff-full + both
+ ($N = --param nov-oc=skip --param nov-oc-tiebreak=sig --param nov-oc-sig-atoms=single)
